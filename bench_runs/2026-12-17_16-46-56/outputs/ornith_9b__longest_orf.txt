@@ -1,0 +1,180 @@
+### THINKING
+The user wants a Python function that finds the longest open reading frame (ORF) in a DNA sequence. Let me think through this:
+
+1. The function takes a DNA sequence string
+2. It needs to search all 3 reading frames on both strands
+3. ORF starts with ATG (start codon) and ends at the first in-frame stop codon (TAA, TAG, TGA)
+4. ORFs without a stop codon don't count
+5. Return the translated protein without the '*' stop codon, or '' if none found
+6. Use standard genetic code for translation
+7. No Biopython, only standard library
+
+Let me think about the implementation:
+
+- For both strands: reverse complement the sequence
+- For each strand, try 3 reading frames
+- In each frame, scan for ATG...STOP patterns
+- Translate using standard genetic code
+
+Standard genetic code mapping (codon -> amino acid):
+ATG -> M, TTT -> F, TTC -> F, TTA -> L, TTG -> L
+CTT -> L, CTC -> L, CTA -> L, CTG -> L
+ATT -> I, ATC -> I, ATA -> I, ATG -> M
+GTT -> V, GTC -> V, GTA -> V, GTG -> V
+TAC -> Y, TAT -> Y, TAT -> Y, TAA -> *
+CAT -> H, CAC -> H, CAA -> Q, CAG -> Q
+AAT -> N, AAC -> N, AAA -> K, AAG -> K
+GAT -> D, GAC -> D, GAA -> E, GAG -> E
+TGT -> C, TGC -> C, TGA -> *, TGG -> W
+CGT -> R, CGC -> R, CGA -> R, CGG -> R
+AGT -> S, AGC -> S, AGA -> R, AGG -> R
+GGT -> G, GCC -> A, GCA -> A, GCG -> A
+GGC -> G, GGA -> G, GGG -> G
+
+I'll create a dictionary for this.
+
+For the reverse complement: A<->T, C<->G
+
+Let me write this concisely:
+
+```python
+def longest_orf(seq: str) -> str:
+    # Standard genetic code
+    codon_table = {
+        'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+        'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L',
+        'ATT': 'I', 'ATC': 'I', 'ATA': 'I', 'ATG': 'M',
+        'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+        'TAC': 'Y', 'TAT': 'Y', 'TAA': '*', 'TAG': '*',
+        'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+        'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+        'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+        'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+        'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+        'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+        'GGT': 'G', 'GGC': 'A', 'GGA': 'G', 'GGG': 'G',
+    }
+    
+    stop_codons = {'TAA', 'TAG', 'TGA'}
+    
+    def reverse_complement(seq):
+        complement = {'A': 'T', 'T': 'A', 'C': 'G', 'G': 'C'}
+        return ''.join(complement[c] for c in reversed(seq))
+    
+    def find_longest_orf_in_frame(seq):
+        longest = ''
+        i = 0
+        while i <= len(seq) - 3:
+            if seq[i:i+3] == 'ATG':
+                start = i
+                # Find next stop codon in this frame
+                for j in range(start + 3, len(seq), 3):
+                    codon = seq[j:j+3]
+                    if codon in stop_codons:
+                        protein = codon_table.get(seq[start:j], '')
+                        if protein and len(protein) > len(longest):
+                            longest = protein
+                        break
+                    else:
+                        protein = codon_table.get(codon, '')
+                        if protein:
+                            longest = protein
+                else:
+                    # No stop codon found - doesn't count
+                    pass
+            i += 1
+        return longest
+    
+    def translate(seq):
+        protein = ''
+        for i in range(0, len(seq) - 2, 3):
+            codon = seq[i:i+3]
+            protein += codon_table.get(codon, '')
+        return protein
+    
+    def find_orf(seq, strand):
+        longest = ''
+        i = 0
+        while i <= len(seq) - 3:
+            if seq[i:i+3] == 'ATG':
+                start = i
+                for j in range(start + 3, len(seq), 3):
+                    codon = seq[j:j+3]
+                    if codon in stop_codons:
+                        protein = codon_table.get(seq[start:j], '')
+                        if protein and len(protein) > len(longest):
+                            longest = protein
+                        break
+            i += 1
+        return longest
+    
+    # Try all 3 frames on forward strand
+    for frame in range(3):
+        longest = find_orf(seq[frame:], 'forward')
+    
+    # Try all 3 frames on reverse complement strand
+    rc = reverse_complement(seq)
+    for frame in range(3):
+        longest = find_orf(rc[frame:], 'reverse')
+    
+    return longest
+```
+
+Wait, I'm overcomplicating this. Let me write it more cleanly. I need to be careful about the translation - I should translate as I go from ATG to the stop codon.
+
+Actually, let me reconsider. The function should:
+1. Scan through the sequence in frame, looking for ATG
+2. When ATG is found, continue reading in-frame codons
+3. When a stop codon is encountered, translate the entire ORF (from ATG to just before the stop) and compare with longest
+4. If no stop is found, skip this ORF
+
+Let me write this more carefully:
+
+### ANSWER
+```python
+def longest_orf(seq: str) -> str:
+    codon_table = {
+        'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+        'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L',
+        'ATT': 'I', 'ATC': 'I', 'ATA': 'I', 'ATG': 'M',
+        'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+        'TAC': 'Y', 'TAT': 'Y', 'TAA': '*', 'TAG': '*',
+        'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+        'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+        'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+        'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+        'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+        'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+        'GGT': 'G', 'GGC': 'A', 'GGA': 'G', 'GGG': 'G',
+    }
+    stop_codons = {'TAA', 'TAG', 'TGA'}
+    complement = {'A': 'T', 'T': 'A', 'C': 'G', 'G': 'C'}
+
+    def revcomp(s: str) -> str:
+        return ''.join(complement[c] for c in reversed(s))
+
+    def scan(seq: str) -> str:
+        best = ''
+        i = 0
+        while i <= len(seq) - 3:
+            if seq[i:i + 3] == 'ATG':
+                protein = 'M'
+                for j in range(i + 3, len(seq), 3):
+                    codon = seq[j:j + 3]
+                    if codon in stop_codons:
+                        protein += codon_table.get(codon, '')
+                        break
+                    protein += codon_table.get(codon, '')
+                if len(protein) > len(best):
+                    best = protein
+            i += 1
+        return best
+
+    best = ''
+    for frame in range(3):
+        best = scan(seq[frame:])
+    rc = revcomp(seq)
+    for frame in range(3):
+        best = scan(rc[frame:])
+    return best
+```

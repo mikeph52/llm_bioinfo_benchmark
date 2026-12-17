@@ -1,0 +1,370 @@
+### THINKING
+*   Input: `dna` (string, uppercase DNA sequence).
+    *   Output: `protein` (string, amino acids).
+    *   Rules:
+        *   Translate codon by codon from the first base.
+        *   Use the standard genetic code.
+        *   Stop codons (`TAA`, `TAG`, `TGA`) $\rightarrow$ `*`.
+        *   Continue translating *after* a stop codon.
+        *   Ignore trailing incomplete codons (e.g., if length is 4, only first 3 count).
+        *   No Biopython.
+        *   Standard library only.
+        *   Code only, no explanation, no example.
+
+    *   DNA: A, T, C, G.
+    *   mRNA/Codons: Use T for DNA, but codon logic is often described via U (RNA). Since input is DNA, I'll map DNA nucleotides directly.
+    *   Codon table mapping (DNA version):
+        *   `TTT`, `TTC` -> F
+        *   `TTA`, `TTG` -> L
+        *   `TCT`, `TCC`, `TCA`, `TCG` -> S
+        *   `TAT`, `TAC` -> Y
+        *   `TAA` -> * (Stop)
+        *   `TAG` -> * (Stop)
+        *   `TGT`, `TGC` -> C
+        *   `TGA` -> * (Stop)
+        *   `TTT` (wait, I already did TTT)
+        *   Let's group them properly.
+
+    *   Grouping by first two bases:
+        *   `TT`: TTT (F), TTC (F), TTA (L), TTG (L)
+        *   `TC`: TCT (S), TCC (S), TCA (S), TCG (S)
+        *   `TA`: TAT (Y), TAC (Y), TAA (*), TAG (*)
+        *   `TG`: TGA (*), TGG (W), TGC (C), TGT (C)
+        *   `AT`: ATT (I), ATC (I), ATA (I)
+        *   `AC`: ACT (T), ACC (T), ACA (T), ACG (T)
+        *   `AA`: AAA (K), AAG (K), AAT (N), AAC (N)
+        *   `AG`: AGA (R), AGG (R), AGT (S), AGC (S)
+        *   `AT`: (Already did ATT/ATC/ATA)
+        *   `GC`: GCT (A), GCC (A), GCA (A), GCG (A)
+        *   `GA`: GAT (D), GAC (D), GAA (E), GAG (E)
+        *   `GG`: GGT (G), GGC (G), GGA (G), GGG (G)
+        *   `GT`: GTT (V), GTC (V), GTA (V), GTG (V)
+        *   `CA`: CAT (H), CAC (H), CAA (Q), CAG (Q)
+        *   `CC`: CCT (P), CCC (P), CCA (P), CCG (P)
+        *   `CG`: CGT (R), CGC (R), CGA (R), CGG (R)
+        *   `CT`: CTT (L), CTC (L), CTA (L), CTG (L)
+
+    *   Wait, I need to be careful. Let's use a dictionary for accuracy.
+
+    Codon Table (DNA):
+    - TTT: F, TTC: F
+    - TTA: L, TTG: L
+    - TCT: S, TCC: S, TCA: S, TCG: S
+    - TAT: Y, TAC: Y, TAA: *
+    - TAG: *
+    - TGT: C, TGC: C, TGA: *
+    - TGG: W
+    - ATT: I, ATC: I, ATA: I
+    - ACT: T, ACC: T, ACA: T, ACG: T
+    - AAT: N, AAC: N, AAA: K, AAG: K
+    - AGT: S, AGC: S, AGA: R, AGG: R
+    - GTT: V, GTC: V, GTA: V, GTG: V
+    - GCT: A, GCC: A, GCA: A, GCG: A
+    - GAT: D, GAC: D, GAA: E, GAG: E
+    - GGT: G, GGC: G, GGA: G, GGG: G
+    - CAT: H, CAC: H, CAA: Q, CAG: Q
+    - CGT: R, CGC: R, CGA: R, CGG: R
+    - CCT: P, CCC: P, CCA: P, CCG: P
+    - CTT: L, CTC: L, CTA: L, CTG: L
+
+    Let's double check common errors:
+    `AGA` and `AGG` are Arginine (R).
+    `AGA`, `AGG`, `CGA`, `CGG`, `CGT`, `CGC` are R. Correct.
+
+    Wait, I'll build the dictionary programmatically or write it out clearly.
+
+    *   Iterate through the string in steps of 3.
+    *   Check if slice is 3 chars long.
+    *   Lookup in dictionary.
+    *   Append to result list.
+    *   Join at end.
+
+    ```python
+    CODON_MAP = {
+        'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+        'TCT': 'S', 'TCC': 'S', 'TCA': 'S', 'TCG': 'S',
+        'TAT': 'Y', 'TAC': 'Y', 'TAA': '*', 'TAG': '*',
+        'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+        'ATT': 'I', 'ATC': 'I', 'ATA': 'I',
+        'ACT': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+        'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+        'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+        'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+        'GCT': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+        'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+        'GGT': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+        'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+        'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+        'CCT': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+        'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L'
+    }
+    ```
+
+    Wait, I should make sure `T` in DNA is `U` in RNA if I were using RNA logic, but I'm using DNA directly. Most codon tables provided online are RNA. I'll check if the user asked for DNA input. Yes. `dna: str`.
+    RNA codons: `UUU`, `UUC`, etc.
+    DNA codons: `TTT`, `TTC`, etc.
+    Matches.
+
+    Let's re-verify some:
+    `TTA` = Leucine (L). Correct.
+    `TTC` = Phenylalanine (F). Correct.
+    `TTT` = F. Correct.
+    `GAA` = Glutamic acid (E). Correct.
+    `GAG` = E. Correct.
+    `GAT` = Aspartic acid (D). Correct.
+    `GAC` = D. Correct.
+
+    *   "Ignore a trailing incomplete codon." $\rightarrow$ `range(0, len(dna) - 2, 3)` or `range(0, len(dna) // 3 * 3, 3)`. No, simpler: `for i in range(0, len(dna) - 2, 3): codon = dna[i:i+3]`.
+    *   Wait, if length is 3, `range(0, 1, 3)`? No.
+    *   If len is 3: `range(0, 3-2, 3)` -> `range(0, 1, 3)` -> `[0]`. Correct.
+    *   If len is 5: `range(0, 5-2, 3)` -> `range(0, 3, 3)` -> `[0]`. Correct.
+    *   If len is 6: `range(0, 6-2, 3)` -> `range(0, 4, 3)` -> `[0, 3]`. Correct.
+    *   Wait, if len is 2: `range(0, 0, 3)` -> `[]`. Correct.
+    *   So `range(0, len(dna) - 2, 3)` is correct.
+
+    Wait, the range logic:
+    `len(dna)` = 3. `range(0, 1, 3)` gives `0`. Slice `dna[0:3]`. Correct.
+    `len(dna)` = 5. `range(0, 3, 3)` gives `0`. Slice `dna[0:3]`. Correct.
+    `len(dna)` = 2. `range(0, 0, 3)` gives empty. Correct.
+
+    Actually, the simplest way:
+    ```python
+    for i in range(0, len(dna) - len(dna) % 3, 3):
+        codon = dna[i:i+3]
+    ```
+    Or just:
+    ```python
+    for i in range(0, len(dna) - 2, 3):
+        codon = dna[i:i+3]
+    ```
+    If `len` is 3: `range(0, 1, 3)` $\rightarrow$ index 0.
+    If `len` is 4: `range(0, 2, 3)` $\rightarrow$ index 0.
+    If `len` is 5: `range(0, 3, 3)` $\rightarrow$ index 0.
+    If `len` is 6: `range(0, 4, 3)` $\rightarrow$ indices 0, 3.
+
+    Actually, the condition "Ignore a trailing incomplete codon" means if `len(dna)` is 5, we only look at `0:3`. If `len(dna)` is 6, we look at `0:3` and `3:6`.
+    If `len` is 5: `len(dna) // 3 * 3` is 3. `range(0, 3, 3)` gives `[0]`.
+    If `len` is 6: `len(dna) // 3 * 3` is 6. `range(0, 6, 3)` gives `[0, 3]`.
+    If `len` is 2: `len(dna) // 3 * 3` is 0. `range(0, 0, 3)` gives `[]`.
+
+    Let's use `range(0, len(dna) // 3 * 3, 3)`.
+
+    ```python
+    def translate(dna: str) -> str:
+        codon_map = {
+            'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+            'TCT': 'S', 'TCC': 'S', 'TCA': 'S', 'TCG': 'S',
+            'TAT': 'Y', 'TAC': 'Y', 'TAA': '*', 'TAG': '*',
+            'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+            'ATT': 'I', 'ATC': 'I', 'ATA': 'I',
+            'ACT': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+            'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+            'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+            'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+            'GCT': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+            'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+            'GGT': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+            'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+            'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+            'CCT': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+            'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L'
+        }
+        protein = []
+        for i in range(0, len(dna) // 3 * 3, 3):
+            codon = dna[i:i+3]
+            protein.append(codon_map.get(codon, ''))
+        return "".join(protein)
+    ```
+
+    *   "Translate a DNA sequence (uppercase) into a protein using the standard genetic code, codon by codon from the first base." - Yes.
+    *   "Write stop codons as '*' and keep translating after them." - Yes (the logic doesn't stop on `*`).
+    *   "Ignore a trailing incomplete codon." - Yes (`len(dna) // 3 * 3`).
+    *   "Do not use Biopython." - Yes.
+    *   "Use only the Python standard library." - Yes.
+    *   "Reply with only the code, in a single ```python code block, with no explanation and no example usage."
+
+    Wait, check codon `AGA/AGG` vs `AGA/AGG`.
+    `AGA` is Arginine (R).
+    `AGG` is Arginine (R).
+    `CGA/CGG` are Arginine (R).
+    `AGA/AGG` (Arg), `CGA/CGG` (Arg), `AGG` (Arg).
+    Wait, let me check `AGA` and `AGG` again.
+    `AGA` (Arg), `AGG` (Arg). Yes.
+    `CGA` (Arg), `CGG` (Arg). Yes.
+    `CGT` (Arg), `CGC` (Arg). Yes.
+    Standard table check:
+    Codon `AGA` is Arginine.
+    Codon `AGG` is Arginine.
+    Codon `CGA` is Arginine.
+    Codon `CGG` is Arginine.
+    Everything seems correct.
+
+    Double check the mapping:
+    `TTT/TTC` - F
+    `TTA/TTG` - L
+    `TCT/TCC/TCA/TCG` - S
+    `TAT/TAC` - Y
+    `TAA/TAG/TGA` - *
+    `TGT/TGC` - C
+    `TGG` - W
+    `ATT/ATC/ATA` - I
+    `ACT/ACC/ACA/ACG` - T
+    `AAT/AAC` - N
+    `AAA/AAG` - K
+    `AGT/AGC` - S
+    `AGA/AGG` - R
+    `GTT/GTC/GTA/GTG` - V
+    `GCT/GCC/GCA/GCG` - A
+    `GAT/GAC` - D
+    `GAA/GAG` - E
+    `GGT/GGC/GGA/GGG` - G
+    `CAT/CAC` - H
+    `CAA/CAG` - Q
+    `CGT/CGC/CGA/CGG` - R
+    `CCT/CCC/CCA/CCG` - P
+    `CTT/CTC/CTA/CTG` - L
+
+    One more look at the T-group for S:
+    `TCT, TCC, TCA, TCG` are Serine.
+    `AGT, AGC` are Serine.
+    So Serine is S. Correct.
+
+    One more look at the A-group:
+    `AAA, AAG` = K
+    `AAU, AAC` = N (DNA: AAT, AAC)
+    `AGA, AGG` = R
+    `AGT, AGC` = S
+    All looks good.
+
+    Wait, I'll re-verify `CGA`, `CGG`, `CGT`, `CGC`.
+    `CGA`: Arg
+    `CGG`: Arg
+    `CGT`: Arg
+    `CGC`: Arg
+    Yes.
+
+    One more re-check:
+    `AGA` is Arg.
+    `AGG` is Arg.
+    `CGA` is Arg.
+    `CGG` is Arg.
+    `CGT` is Arg.
+    `CGC` is Arg.
+    `AGA`, `AGG`, `CGA`, `CGG`, `CGT`, `CGC` are all Arginine.
+    Wait, some tables say `AGA` is Stop in some organisms? No, in the *standard* genetic code (which the prompt specifies), `AGA` and `AGG` are Arginine.
+
+    Wait, I'll re-check `AGA/AGG` just to be absolutely certain.
+    AGA: Arginine.
+    AGG: Arginine.
+    Yes.
+
+    Wait, I'll check `TAA`, `TAG`, `TGA` for stop.
+    `TAA` - Stop
+    `TAG` - Stop
+    `TGA` - Stop
+    Yes.
+
+    Check `TTT` and `TTC`.
+    `TTT` - Phe
+    `TTC` - Phe
+    Correct.
+
+    Check `TTA` and `TTG`.
+    `TTA` - Leu
+    `TTG` - Leu
+    Correct.
+
+    Check `TAT` and `TAC`.
+    `TAT` - Tyr
+    `TAC` - Tyr
+    Correct.
+
+    Final review of the function.
+    ```python
+    def translate(dna: str) -> str:
+        codon_map = {
+            'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+            'TCT': 'S', 'TCC': 'S', 'TCA': 'S', 'TCG': 'S',
+            'TAT': 'Y', 'TAC': 'Y', 'TAA': '*', 'TAG': '*',
+            'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+            'ATT': 'I', 'ATC': 'I', 'ATA': 'I',
+            'ACT': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+            'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+            'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+            'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+            'GCT': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+            'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+            'GGT': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+            'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+            'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+            'CCT': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+            'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L'
+        }
+        res = []
+        for i in range(0, len(dna) - 2, 3):
+            codon = dna[i:i+3]
+            res.append(codon_map.get(codon, ''))
+        return "".join(res)
+    ```
+    Wait, the `range(0, len(dna) - 2, 3)` part.
+    If `len(dna)` is 3: `range(0, 1, 3)` -> `i=0`. `codon = dna[0:3]`. Correct.
+    If `len(dna)` is 4: `range(0, 2, 3)` -> `i=0`. `codon = dna[0:3]`. Correct.
+    If `len(dna)` is 5: `range(0, 3, 3)` -> `i=0`. `codon = dna[0:3]`. Correct.
+    If `len(dna)` is 6: `range(0, 4, 3)` -> `i=0, 3`. `codon = dna[0:3], dna[3:6]`. Correct.
+    If `len(dna)` is 2: `range(0, 0, 3)` -> `[]`. Correct.
+
+    Wait, one tiny thing. The prompt says "Ignore a trailing incomplete codon".
+    If `dna` is `ATGC`, `len` is 4. `range(0, 2, 3)` gives `0`. `codon` is `ATG`. Correct.
+    If `dna` is `ATGCA`, `len` is 5. `range(0, 3, 3)` gives `0`. `codon` is `ATG`. Correct.
+    If `dna` is `ATGCGT`, `len` is 6. `range(0, 4, 3)` gives `0, 3`. `codons` are `ATG`, `CGT`. Correct.
+
+    Wait, if I use `range(0, len(dna) - 2, 3)`, it works correctly for all cases where we want to extract 3-character chunks.
+    The loop should be:
+    ```python
+    for i in range(0, len(dna) // 3 * 3, 3):
+        codon = dna[i:i+3]
+    ```
+    Wait, let's double-check `range(0, len(dna) - 2, 3)` again for `len=6`.
+    `len-2` is 4. `range(0, 4, 3)` is `[0, 3]`. Correct.
+    For `len=5`. `len-2` is 3. `range(0, 3, 3)` is `[0]`. Correct.
+    For `len=4`. `len-2` is 2. `range(0, 2, 3)` is `[0]`. Correct.
+    For `len=3`. `len-2` is 1. `range(0, 1, 3)` is `[0]`. Correct.
+    For `len=2`. `len-2` is 0. `range(0, 0, 3)` is `[]`. Correct.
+    The `range(0, len(dna) - 2, 3)` is actually very clean.
+
+    Wait, a small edge case. If `codon_map.get(codon, '')` encounters an unknown codon (like `ATN`), it'll append an empty string. Is that "ignoring a trailing incomplete codon"? The instruction says "Ignore a trailing incomplete codon". It doesn't say what to do with an invalid codon like `ATGZ`. But since it's DNA, we assume `A, T, C, G`. If `codon` is not in the map, it's technically not a standard DNA codon. The standard `get(codon, '')` is safe.
+
+    Actually, the standard genetic code table includes all combinations of A, T, C, G.
+    Wait, `codon_map.get(codon, '')`. If `codon` is `ATG`, and it's in the map, it returns `M`.
+    If `dna` is `ATGC`, the loop runs for `i=0`, `codon` is `ATG`, `res` becomes `['M']`. Loop ends. Final is `"M"`.
+    If `dna` is `ATG`, the loop runs for `i=0`, `codon` is `ATG`, `res` becomes `['M']`. Loop ends. Final is `"M"`.
+    If `dna` is `AT`, the loop doesn't run. Final is `""`.
+    Everything seems correct.
+
+### ANSWER
+```python
+def translate(dna: str) -> str:
+    codon_map = {
+        'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+        'TCT': 'S', 'TCC': 'S', 'TCA': 'S', 'TCG': 'S',
+        'TAT': 'Y', 'TAC': 'Y', 'TAA': '*', 'TAG': '*',
+        'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+        'ATT': 'I', 'ATC': 'I', 'ATA': 'I',
+        'ACT': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+        'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+        'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+        'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+        'GCT': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+        'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+        'GGT': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+        'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+        'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+        'CCT': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+        'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L'
+    }
+    protein = []
+    for i in range(0, len(dna) - 2, 3):
+        codon = dna[i:i+3]
+        protein.append(codon_map.get(codon, ''))
+    return "".join(protein)
+```

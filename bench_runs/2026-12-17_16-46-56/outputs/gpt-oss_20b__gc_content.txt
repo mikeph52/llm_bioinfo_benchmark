@@ -1,0 +1,51 @@
+### THINKING
+We need to implement gc_content(seq: str) -> float. Should return fraction of G and C among the A,C,G,T characters. Ignore case. Ignore other characters such as N or '-'. Return 0.0 if no A,C,G,T present. Use only standard library.
+
+Implementation: count total = sum of occurrences of 'A','C','G','T' (case-insensitive). gc_count = sum of 'G','C'. Then fraction = gc_count/total if total>0 else 0.0.
+
+Return float. Should we cast to float. Ok.
+
+Edge: negative? no. Return 0.0.
+
+We'll do seq.upper() to ignore case.
+
+Implementation:
+
+def gc_content(seq: str) -> float:
+    seq = seq.upper()
+    total = 0
+    gc = 0
+    for c in seq:
+        if c in 'ACGT':
+            total += 1
+            if c in 'GC':
+                gc += 1
+    return gc / total if total else 0.0
+
+Alternatively, use str.count? But we need to ignore other chars. We can compute counts with comprehension.
+
+Simplest: use filter.
+
+But simple for loop is fine.
+
+Edge: large sequences? No performance issue.
+
+Return type float.
+
+Ok.
+
+Now code block.
+
+### ANSWER
+```python
+def gc_content(seq: str) -> float:
+    seq = seq.upper()
+    total = 0
+    gc = 0
+    for c in seq:
+        if c in "ACGT":
+            total += 1
+            if c in "GC":
+                gc += 1
+    return gc / total if total else 0.0
+```

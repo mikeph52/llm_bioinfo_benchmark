@@ -1,0 +1,564 @@
+### THINKING
+Let me think about this problem. We need to reconstruct a restriction map from a set of pairwise distances.
+
+Given n points on a line (with the first being 0), we have all pairwise distances, and we need to find the positions.
+
+Approach: 
+- We know one point is at 0
+- We can try to build the map incrementally
+- For each new point, we need to match it with existing points to determine its position
+
+Algorithm:
+1. Start with X = [0]
+2. The remaining n-1 points need to be placed
+3. For each new point, it creates distances to all existing points
+4. We can try each candidate position and check if the distances match
+
+Let me think more carefully. Given the multiset L of pairwise distances, and we know 0 is in X.
+
+Key insight: Sort L. The smallest distance must be between 0 and some point. So the minimum of L is the position of one of the points.
+
+Actually, let me think about this differently. We have n points, 0 is one of them. The distances from 0 to all other points are some subset of L. 
+
+Let me use a greedy approach:
+1. Sort L in ascending order
+2. The smallest element must be the distance from 0 to the closest point
+3. Place that point, then recursively place more points
+
+Let me code this:
+
+```python
+def restriction_map(L):
+    # Sort and remove duplicates for matching
+    L = sorted(L)
+    L_set = set(L)
+    
+    X = [0]
+    remaining = set(L)  # track which distances we've used
+    
+    while len(X) < len(set(L)) + 1:  # we need n points
+        # Find the smallest unused distance
+        min_d = min(remaining)
+        
+        # Try to place a point at min_d from 0
+        # But we need to be more careful...
+```
+
+Hmm, this isn't quite right. Let me think again.
+
+The approach should be:
+1. Start with X = [0]
+2. Sort L
+3. The smallest distance d in L must be the distance from 0 to some point (since 0 is in X and all other points are at positive distances)
+4. Place the point at position d
+5. Now remove all distances from d to existing points (just 0, so remove d)
+6. Repeat with the remaining distances
+
+Wait, but after placing a point at position d, the distances from this new point to all existing points get added. But we're building incrementally, so we need to track what distances we're "using."
+
+Actually, let me reconsider. When we place a point at position p, the distances from this point to all existing points in X are |p - x| for each x in X. These distances should all be in L.
+
+So the algorithm is:
+1. X = [0], remaining = sorted set of L
+2. While |X| < n:
+   a. Take the smallest d from remaining
+   b. Candidate position: d (since 0 is in X, d must be from 0 to some new point)
+   c. Check: for each x in X, |d - x| must be in remaining
+   d. Remove all such distances from remaining
+   e. Add d to X
+
+Wait, but the smallest distance from remaining doesn't have to be from 0. It could be between two non-zero points.
+
+Hmm, let me reconsider. Actually, the smallest distance overall could be between any two points. But if we think about it:
+
+When we add a new point at position p, it creates distances |p - x| for all existing x. The smallest of these must be in L.
+
+But which existing point is closest? We don't know.
+
+Let me try a different approach. Sort L. The smallest element must be the distance from 0 to some point (because 0 is the reference point and all other points are at positive distances from it). Wait, that's not necessarily true either - the smallest distance could be between two other points.
+
+Actually, I think the key insight is: since 0 is in X, the distance from 0 to any point x is just x. So all the "x" values are in L. But the smallest element of L doesn't have to be in X; it could be a distance between two non-zero points.
+
+Hmm, but actually, let me reconsider. If we have points at positions 0, 2, 4, 7, 10, the distances from 0 are 2, 4, 7, 10. The distance between 2 and 4 is 2. The distance between 4 and 7 is 3. The distance between 7 and 10 is 3.
+
+So L = {2, 2, 3, 3, 4, 5, 6, 7, 8, 10}. Let me verify:
+- From 0: 2, 4, 7, 10
+- From 2: 0, 2, 5, 8
+- From 4: 0, 2, 3, 6
+- From 7: 0, 2, 3, 3
+- From 10: 0, 2, 6, 3
+
+Sorted: 0, 0, 2, 2, 2, 2, 3, 3, 3, 4, 5, 6, 6, 7, 8, 10
+
+That's 15 values, which is 5*4/2 = 10... wait that should be 10 values. Let me recount.
+
+Points: 0, 2, 4, 7, 10 (5 points)
+All pairwise distances:
+|0-2|=2, |0-4|=4, |0-7|=7, |0-10|=10
+|2-4|=2, |2-7|=5, |2-10|=8
+|4-7|=3, |4-10|=6
+|7-10|=3
+
+So L = {2, 4, 7, 10, 2, 5, 8, 3, 6, 3} = {2, 2, 3, 3, 4, 5, 6, 7, 8, 10}. That matches!
+
+Now, the smallest distance is 2. This could be from 0 to 2, or from 2 to 4.
+
+If we assume the smallest distance is from 0 to some point, we'd say the first point is at 2. Then we need to place more points.
+
+After placing 2, the distances from 0 and 2 are: 2, 2. Remove these from L. Remaining: {3, 3, 4, 5, 6, 7, 8, 10}.
+
+Now we need to figure out the next point. The distances from existing points {0, 2} to any new point p are: p and |p-2|.
+
+If we try p = 4: distances are 4 and 2. But 2 is already used. Hmm.
+
+Wait, I need to track which distances have been "used". Let me use a multiset (Counter).
+
+Initially: Counter({2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+After placing 2: distances used are {0→2: 2, 2→0: 2} = two 2's.
+Remaining: Counter({3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+
+Now try p = 4: distances from {0, 2} to 4 are {4, 2}. But we don't have two 2's left (we have zero 2's). So p=4 doesn't work?
+
+Wait, but 4 is in the remaining set. Let me check: if p=4, distances are |4-0|=4 and |4-2|=2. We need both 4 and 2 in remaining. We have 4 but not 2. So p=4 doesn't work?
+
+But the answer includes 4! Let me reconsider...
+
+Oh wait, I think the issue is that I'm not handling this correctly. Let me reconsider the algorithm.
+
+When we place a point at position p, we need:
+- For each existing point x in X, the distance |p - x| must be in the remaining multiset
+- We remove all such distances
+
+But the order matters. Let me try again with the example.
+
+X = [0], remaining = Counter({2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+
+Try smallest remaining: 2. This is the distance from 0 to some point. So place at 2.
+X = [0, 2]
+Distances from 2 to existing: |2-0| = 2. Remove one 2.
+remaining = Counter({2:1, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+
+Now try smallest remaining: 2. This could be from 0 or 2 to some new point.
+If from 0: place at 2. But 2 is already in X. Skip.
+If from 2: place at 4 (distance 2 from 2).
+X = [0, 2, 4]
+Distances from 4 to existing: |4-0|=4, |4-2|=2. Remove one 4 and one 2.
+remaining = Counter({3:2, 4:0, 5:1, 6:1, 7:1, 8:1, 10:1})
+
+Hmm wait, that doesn't work either. Let me try a different approach.
+
+Actually, I think the issue is that I need to be smarter about which point I'm trying to place.
+
+Let me try yet another approach: 
+
+Since 0 is in X, the smallest distance in L must be the distance from 0 to some point. So the smallest element of L is either the first point or it's from 0 to some other point.
+
+Actually, I realize the smallest distance MUST be from 0 to some point. Here's why: suppose the smallest distance is d, and it's between points a and b (both non-zero). Then 0 to min(a,b) would be smaller than d (since min(a,b) > 0 and |a-b| = d, so the closer one is at most d from 0... hmm, that's not necessarily true).
+
+Wait, consider points at 0, 3, 5. Distances: 3, 5, 2. The smallest is 2, which is between 3 and 5. But the distance from 0 to 3 is 3, which is larger.
+
+So the smallest distance is NOT necessarily from 0 to a point. My initial assumption was wrong.
+
+OK so I need a different algorithm. Let me think about this more carefully.
+
+One approach: try all possible subsets of L of size n that could be the distances from 0 to the other points. Check if they form a valid map.
+
+But that's exponential. For n=20, that's 190 distances, and we need to choose 19 from 190... that's way too many.
+
+Better approach: 
+
+Let me think about it as a constraint satisfaction problem. We have n points, 0 is one. We need to find n-1 more points.
+
+Let me try a backtracking approach:
+1. Sort L
+2. Try to build X incrementally
+3. For each new point, try all possible positions and check consistency
+
+Actually, here's a cleaner approach:
+
+1. Start with X = [0]
+2. remaining = Counter of L
+3. While |X| < n:
+   a. For each candidate position p (from sorted remaining keys or something):
+      - Check if for all x in X, |p-x| is in remaining
+      - If yes, add p to X and remove all |p-x| from remaining
+      - Break
+
+But this is still not clear how to enumerate candidates.
+
+Let me try yet another approach. Since we know 0 is in X, and we need to find n-1 more points, let's think about it as:
+
+The distances from 0 to all other points are some subset of L. Let's call this subset D_0. Then the remaining distances in L \ D_0 are the distances between non-zero points.
+
+So we need to partition L into D_0 (n-1 distances) and the rest. Then D_0 must satisfy: if d is in D_0, then d is the position of a point, and for any two points at positions a, b in D_0, |a-b| must be in L \ D_0.
+
+This is still complex. Let me try a different strategy.
+
+Actually, I think the following approach works:
+
+1. Sort L
+2. The smallest element in L must be the distance from 0 to some point (I need to verify this)
+
+Wait, I showed above that this isn't true. Points at 0, 3, 5 give distances 3, 5, 2. The smallest is 2, not from 0.
+
+Hmm, but then what IS the smallest distance? It's between 3 and 5. If I had points at 0, 3, 5, 8, the distances would be: 3, 5, 8, 3, 5, 3. So L = {3, 3, 3, 5, 5, 8}. The smallest is 3, which IS from 0 to 3. 
+
+OK so it depends on the configuration. Let me think of a case where the smallest distance is NOT from 0.
+
+Points: 0, 5, 7. Distances: 5, 7, 2. L = {2, 5, 7}. Smallest is 2, between 5 and 7.
+
+So the smallest distance can be between two non-zero points.
+
+OK, so I need a more general algorithm. Let me try backtracking:
+
+1. Sort L
+2. X = [0]
+3. remaining = Counter(L)
+4. While |X| < n:
+   a. Try to find a new point p such that for all x in X, |p-x| is in remaining
+   b. To find candidates for p: for each x in X, p could be x + d for some d in remaining, or p could be x - d for some d in remaining
+   c. But this could generate many candidates
+
+Actually, let me think about this differently. Let me use the following approach:
+
+1. Sort L in ascending order
+2. The smallest distance d must be between 0 and some point, OR between two non-zero points
+3. If d is between 0 and some point, then there's a point at position d
+4. If d is between two non-zero points a and b, then a + b or |a - b| = d... hmm
+
+Actually, let me just try the following algorithm and see if it works for the example:
+
+Algorithm:
+1. Start with X = [0]
+2. remaining = Counter(L)
+3. While |X| < n:
+   a. Take the smallest d in remaining
+   b. Candidate: place point at d (since 0 is in X, this would mean distance from 0 is d)
+   c. Check: for each x in X, |d - x| must be in remaining
+   d. If yes, add d to X, remove all |d - x| from remaining
+   e. If no, try next smallest d? Or backtrack?
+
+Let me trace through the example:
+L = [2, 2, 3, 3, 4, 5, 6, 7, 8, 10]
+remaining = Counter({2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+
+Step 1: X = [0], smallest = 2
+Try p = 2: distances from 2 to X = {0, 2} = {2, 2}. Remove two 2's.
+remaining = Counter({3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1})
+X = [0, 2]
+
+Step 2: smallest = 3
+Try p = 3: distances from 3 to X = {0, 2} = {3, 1}. 1 not in remaining. Fail.
+
+Hmm, so p=3 doesn't work. But the answer includes 4, not 3. Let me try p=3 differently...
+
+Wait, actually, I realize that p doesn't have to be the smallest remaining distance. The smallest remaining distance is 3, but that's not necessarily from 0 to a new point. It could be between two existing points or between an existing and new point.
+
+I think I need a different approach. Let me try:
+
+For each candidate p (from sorted remaining keys or from some enumeration), check if it's consistent.
+
+Actually, let me think about this problem differently. 
+
+Key observation: if we have points at positions X = {x_0, x_1, ..., x_{n-1}} with x_0 = 0, then the multiset of all pairwise distances |x_i - x_j| for i < j equals L.
+
+Given that 0 is in X, the distances from 0 to all other points are just the other points themselves. So if we can determine which elements of L are the "positions" (i.e., distances from 0), then we can verify.
+
+But we don't know which are positions. 
+
+Let me try yet another approach: 
+
+1. Sort L
+2. Try all possible subsets of L of size n-1 as potential positions
+3. For each subset, check if the pairwise distances match
+
+But for n=20, C(190, 19) is way too large.
+
+OK, let me think about this more carefully. 
+
+Actually, I think there's a smart approach:
+
+1. Sort L
+2. The smallest element in L, say d, must be the distance from 0 to some point OR between two non-zero points
+3. If d is from 0 to a point, then d is in X
+4. If d is between two non-zero points a, b, then a = d + c for some c, and b = a + d... hmm, this is getting complicated
+
+Let me try a completely different approach: backtracking with pruning.
+
+```python
+from collections import Counter
+
+def restriction_map(L):
+    n = len(set(L)) + 1  # Wait, this isn't right. n is such that n*(n-1)/2 = len(L)
+    
+    # Actually, we need to figure out n first
+    # n*(n-1)/2 = len(L), so n^2 - n - 2*len(L) = 0
+    # n = (1 + sqrt(1 + 8*len(L))) / 2
+    
+    import math
+    m = len(L)
+    n = (1 + math.isqrt(1 + 8*m)) // 2
+    
+    L_sorted = sorted(L)
+    L_counter = Counter(L)
+    
+    X = [0]
+    remaining = L_counter.copy()
+    
+    def try_place(p):
+        # Check if placing p is consistent
+        for x in X:
+            d = abs(p - x)
+            if remaining[d] == 0:
+                return False
+        # Remove all distances
+        for x in X:
+            d = abs(p - x)
+            remaining[d] -= 1
+        
+        X.append(p)
+        return True
+    
+    def backtrack():
+        if len(X) == n:
+            return X[:]
+        
+        # Try to find next point
+        # Candidates: for each existing point x, try x + d for d in sorted remaining
+        candidates = set()
+        for x in X:
+            for d in sorted(remaining.keys()):
+                if remaining[d] > 0:
+                    p = x + d
+                    if p not in X:
+                        candidates.add(p)
+        
+        for p in sorted(candidates):
+            if try_place(p):
+                return backtrack()
+        
+        return None
+    
+    result = backtrack()
+    return result
+```
+
+Wait, this might not work because the candidates could be too many. Let me think more.
+
+Actually, I think there's a simpler approach. Let me reconsider:
+
+Since 0 is in X, and we're building X incrementally, when we add a new point p, the distances from p to all existing points must be in the remaining multiset.
+
+The key insight: the smallest remaining distance must be from 0 to some point. Wait, I showed this isn't true.
+
+Hmm, but actually, let me reconsider. If the smallest distance d is between two non-zero points a and b (with a < b), then b - a = d. Also, a > 0 and b > a > 0, so a is at least d + c for some c... no, a could be anything.
+
+But here's the thing: if d is the smallest distance and it's between a and b, then consider the distance from 0 to a, call it a. And from 0 to b, call it b. We have b - a = d. So b = a + d. The distance from 0 to b is a + d, which is larger than d (since a > 0). So the distances from 0 to any point are all >= d (since d is the smallest). And the distances between any two points are >= d.
+
+Wait, that means all distances from 0 are >= d, and all inter-point distances are >= d. So d is indeed the minimum, but it could be either from 0 or between two points.
+
+But here's the crucial observation: if d is the smallest distance and it's between a and b, then a >= d (since the distance from 0 to a is a, and all distances are >= d... wait, that's circular).
+
+OK let me just try a different approach entirely. 
+
+Let me sort L and use the following algorithm:
+
+1. Start with X = [0]
+2. remaining = Counter(L)
+3. While |X| < n:
+   a. The smallest remaining distance d must be from 0 to some point (I think this is actually true... let me verify)
+   
+   Hmm, let me verify with the example. L = [2, 2, 3, 3, 4, 5, 6, 7, 8, 10]. Smallest = 2.
+   
+   If 2 is from 0 to some point, then there's a point at 2. OK.
+   
+   After placing 2: remaining = [3, 3, 4, 5, 6, 7, 8, 10] (one 2 removed)
+   
+   Next smallest = 3. Is this from 0 to some point? If so, point at 3. But the answer has 4, not 3.
+   
+   Hmm, so 3 is NOT from 0 to a point. It must be between two non-zero points.
+   
+   Wait, but 3 is between 2 and 5 (in the answer). So 5 - 2 = 3. 
+   
+   But we haven't placed 5 yet. So when we try to place 3, we need to check: is there a point at 3 + x for some existing x? Existing points are {0, 2}. 3 + 0 = 3, 3 + 2 = 5. Neither is in our candidate set... wait, I'm confusing myself.
+   
+   Let me think again. When we try to place a new point at position p, we need |p - x| to be in remaining for all x in X.
+   
+   So if we try p = 3: |3-0| = 3, |3-2| = 1. 1 is not in remaining. So p=3 doesn't work.
+   
+   If we try p = 5: |5-0| = 5, |5-2| = 3. Both in remaining. So p=5 could work.
+   
+   But the answer has 4, not 5. Let me check p=4: |4-0| = 4, |4-2| = 2. 2 is not in remaining (we removed one 2 already, and there was only one left). Wait, let me recount.
+   
+   Initial remaining: {2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1}
+   After placing 2: remove |2-0|=2. remaining = {2:1, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1}
+   
+   Now try p=4: |4-0|=4, |4-2|=2. Both in remaining. Remove them.
+   remaining = {2:0, 3:2, 4:0, 5:1, 6:1, 7:1, 8:1, 10:1}
+   X = [0, 2, 4]
+   
+   Next smallest = 3. Try p=3: |3-0|=3, |3-2|=1, |3-4|=1. 1 not in remaining. Fail.
+   Try p=6: |6-0|=6, |6-2|=4, |6-4|=2. 4 and 2 are 0 in remaining. Fail.
+   Try p=7: |7-0|=7, |7-2|=5, |7-4|=3. All in remaining. Place 7.
+   remaining = {3:1, 5:0, 6:1, 7:0, 8:1, 10:1}
+   X = [0, 2, 4, 7]
+   
+   Next smallest = 3. Try p=3: |3-0|=3, |3-2|=1. Fail.
+   Try p=10: |10-0|=10, |10-2|=8, |10-4|=6, |10-7|=3. All in remaining. Place 10.
+   remaining = {3:0, 6:0, 8:0, 10:0}
+   X = [0, 2, 4, 7, 10]
+   
+   That works! So the algorithm is:
+   1. Sort remaining distances
+   2. For each step, try the smallest remaining distance as a candidate from 0 to a new point
+   3. If that doesn't work, try the next smallest
+   4. But actually, the smallest remaining distance might not be from 0 to a new point...
+   
+   Hmm wait, in my trace above, after placing 2, the smallest remaining was 2 (one left). Then I tried p=4 (not the smallest). But actually, I should try the smallest first.
+   
+   Let me redo: after placing 2, remaining = {2:1, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1}
+   
+   Smallest = 2. Try p=2: but 2 is already in X. Skip.
+   Next smallest = 3. Try p=3: |3-0|=3, |3-2|=1. 1 not in remaining. Fail.
+   Next = 4. Try p=4: |4-0|=4, |4-2|=2. Both in remaining. Place 4.
+   
+   So this works! But I need to handle the case where the smallest remaining distance is from 0 to a new point, and also the case where it's not.
+   
+   Actually, I think the algorithm should be:
+   1. Start with X = [0], remaining = Counter(L)
+   2. While |X| < n:
+      a. Try the smallest d in remaining as a candidate from 0 to a new point
+      b. If d is already in X, skip
+      c. Check if for all x in X, |d-x| is in remaining
+      d. If yes, place d, remove distances, continue
+      e. If no, try next smallest d
+   3. Return X
+   
+   But wait, this might not always work. Let me think of a case...
+   
+   Actually, I think there's a subtlety. When I try d as a candidate, I'm assuming d is the distance from 0 to the new point. But what if d is the distance between two non-zero points?
+   
+   In that case, d is not a valid "position" from 0. But I'm trying d as a position anyway, and checking if it's consistent. If it's not consistent (because some distance isn't in remaining), I move to the next candidate.
+   
+   But what if the correct position is not in remaining at all? That can't happen because all positions are non-negative, and the distance from 0 to any position is the position itself, which must be in L.
+   
+   So all positions must be in L. And when I try each element of L as a candidate, I check if it's consistent.
+   
+   But I'm trying them in order of the smallest remaining distance, not in sorted order of L. Hmm.
+   
+   Actually, let me reconsider. I should try candidates in sorted order of L, not in order of smallest remaining.
+   
+   Wait no, the issue is that I need to efficiently find the next candidate. Let me just try all elements of L in sorted order and skip those already in X or inconsistent.
+   
+   But for n=20, L has 190 elements, so trying all of them each step is O(190 * 20) per step, and we do 20 steps, so total is O(20 * 190 * 20) = O(76000), which is fast enough.
+   
+   Actually, let me think about whether trying in sorted order of L is correct.
+   
+   Hmm, I think the issue is that when I try d as a candidate position, I need to check if d is consistent. But d might not be the right position; it might be some other value.
+   
+   Let me reconsider the algorithm. I think the correct approach is:
+   
+   1. Sort L
+   2. X = [0], remaining = Counter(L)
+   3. For i in range(1, n):
+      a. Find the smallest d in remaining such that d is not in X
+      b. Try d as a candidate position
+      c. If consistent, place it
+      d. If not, try next d
+   4. Return X
+   
+   But I'm not sure this is correct. Let me think of a case where this fails.
+   
+   Consider points at 0, 1, 3. L = {1, 2, 3}.
+   X = [0], remaining = {1:1, 2:1, 3:1}
+   
+   Smallest = 1. Try p=1: |1-0|=1. In remaining. Place 1.
+   remaining = {2:1, 3:1}
+   X = [0, 1]
+   
+   Smallest = 2. Try p=2: |2-0|=2, |2-1|=1. 1 not in remaining. Fail.
+   Next = 3. Try p=3: |3-0|=3, |3-1|=2. Both in remaining. Place 3.
+   remaining = {}
+   X = [0, 1, 3]
+   
+   Works!
+   
+   Now consider points at 0, 3, 5. L = {3, 5, 2}.
+   X = [0], remaining = {2:1, 3:1, 5:1}
+   
+   Smallest = 2. Try p=2: |2-0|=2. In remaining. Place 2.
+   remaining = {3:1, 5:1}
+   X = [0, 2]
+   
+   But wait, the actual points are 0, 3, 5, not 0, 2, ?. So this would be wrong.
+   
+   Hmm, but if the actual points are 0, 3, 5, then L = {3, 5, 2}, and trying p=2 first leads to an incorrect placement.
+   
+   So my algorithm would give X = [0, 2, ?] instead of [0, 3, 5]. That's a problem.
+   
+   So trying the smallest remaining distance as a candidate doesn't work in general.
+   
+   I need a different approach. Let me think...
+   
+   OK, here's a better idea: try all possible orderings. But that's exponential.
+   
+   Alternative: since n is small (up to 20), I can use backtracking.
+   
+   Let me think about backtracking:
+   
+   1. Sort L
+   2. X = [0], remaining = Counter(L)
+   3. Recursively try to add the next point
+   4. For each candidate p (from sorted L, not in X):
+      a. Check if for all x in X, |p-x| is in remaining
+      b. If yes, place p, recurse
+      c. If no, try next candidate
+   5. Return X when |X| = n
+   
+   But the order of trying candidates matters for efficiency. Let me try in sorted order of L.
+   
+   For the example 0, 3, 5 with L = {2, 3, 5}:
+   X = [0], remaining = {2:1, 3:1, 5:1}
+   
+   Try p=2: |2-0|=2. In remaining. Place 2.
+   remaining = {3:1, 5:1}
+   X = [0, 2]
+   
+   Now need to place 1 more point. Try p=3: |3-0|=3, |3-2|=1. 1 not in remaining. Fail.
+   Try p=5: |5-0|=5, |5-2|=3. Both in remaining. Place 5.
+   remaining = {}
+   X = [0, 2, 5]
+   
+   But the answer is [0, 3, 5], not [0, 2, 5]. So this gives a wrong answer.
+   
+   Hmm, so this approach doesn't work because it greedily picks 2 when the correct answer doesn't include 2.
+   
+   I need backtracking: if I can't complete the map with the current choice, I should backtrack.
+   
+   So:
+   
+   def backtrack():
+       if len(X) == n:
+           return X[:]
+       
+       for p in sorted_candidates:
+           if try_place(p):
+               result = backtrack()
+               if result is not None:
+                   return result
+           else:
+               undo_place(p)
+       
+       return None
+   
+   This is exponential in the worst case, but for n=20, it should be manageable with good pruning.
+   
+   But how to efficiently generate candidates?
+   
+   Actually, I think there's a key observation I'm missing. Let me reconsider.
+   
+   When I place a point p, the distances from p to all existing points must be in remaining. In particular, the smallest remaining distance must be the distance from p to some existing point (or from 0 to p if 0 is the only existing point... wait, 0 is always in X).
+   
+   Hmm, let me think about this. If X has points x_1, x_2, ..., x_k (including
+
+### ANSWER

@@ -1,0 +1,54 @@
+### THINKING
+*   Input: `seq` (string), `k` (integer).
+    *   Output: `dict` where keys are k-mers (substrings of length $k$) and values are their frequencies.
+    *   Constraints:
+        *   Overlapping k-mers.
+        *   Return empty dict if $k > \text{len}(seq)$ or $k < 1$.
+        *   Use only Python standard library.
+        *   Reply with *only* the code in a single block.
+
+    *   Check conditions: `if k > len(seq) or k < 1: return {}`.
+    *   Initialize a dictionary.
+    *   Iterate through the sequence from index 0 to `len(seq) - k`.
+    *   Extract substring of length $k$.
+    *   Update dictionary.
+
+    *   `seq = "banana"`, `k = 2`
+    *   `len(seq) = 6`
+    *   Indices:
+        *   0: "ba"
+        *   1: "an"
+        *   2: "na"
+        *   3: "an"
+        *   4: "na"
+    *   Result: `{"ba": 1, "an": 2, "na": 2}`
+
+    ```python
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k > len(seq) or k < 1:
+            return {}
+        counts = {}
+        for i in range(len(seq) - k + 1):
+            kmer = seq[i : i + k]
+            counts[kmer] = counts.get(kmer, 0) + 1
+        return counts
+    ```
+
+    *   `seq: str`, `k: int` types are provided.
+    *   Return `dict`.
+    *   Standard library only.
+    *   Single code block.
+    *   No explanation/example.
+
+### ANSWER
+```python
+def kmer_counts(seq: str, k: int) -> dict:
+    if k > len(seq) or k < 1:
+        return {}
+    
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i : i + k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+```

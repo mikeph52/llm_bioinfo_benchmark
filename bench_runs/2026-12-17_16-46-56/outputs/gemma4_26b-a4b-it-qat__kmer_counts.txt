@@ -1,0 +1,181 @@
+### THINKING
+*   Input: `seq` (str), `k` (int).
+    *   Output: `dict` mapping k-mers to their counts.
+    *   Constraints:
+        *   Use overlapping k-mers.
+        *   Return `{}` if `k > len(seq)` or `k < 1`.
+        *   Use only the Python standard library.
+        *   Output format: Only the code in a single ```python block, no explanation, no example usage.
+
+    *   `seq = "ACGTACGT"`, `k = 3`
+    *   k-mers:
+        *   `ACG` (index 0)
+        *   `CGT` (index 1)
+        *   `GTA` (index 2)
+        *   `TAC` (index 3)
+        *   `ACG` (index 4)
+        *   `CGT` (index 5)
+    *   Counts: `{'ACG': 2, 'CGT': 2, 'GTA': 1, 'TAC': 1}`
+
+    *   Check edge cases: `if k < 1 or k > len(seq): return {}`
+    *   Initialize an empty dictionary `counts = {}`.
+    *   Loop through the sequence: `for i in range(len(seq) - k + 1):`
+    *   Extract k-mer: `kmer = seq[i : i + k]`
+    *   Update count: `counts[kmer] = counts.get(kmer, 0) + 1`
+    *   Return `counts`.
+
+    *   `range(len(seq) - k + 1)`
+    *   If `len(seq) = 5`, `k = 3`, `range(5 - 3 + 1)` = `range(3)` -> indices 0, 1, 2.
+    *   Indices:
+        0: `seq[0:3]`
+        1: `seq[1:4]`
+        2: `seq[2:5]`
+    *   Correct.
+
+    ```python
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        counts = {}
+        for i in range(len(seq) - k + 1):
+            kmer = seq[i:i+k]
+            counts[kmer] = counts.get(kmer, 0) + 1
+        return counts
+    ```
+
+    *   `k < 1`: Returns `{}`. Correct.
+    *   `k > len(seq)`: Returns `{}`. Correct.
+    *   Standard library only: Yes.
+    *   Overlapping: Yes.
+    *   Return type: `dict`. Yes.
+
+    *   `collections.Counter` is in the standard library and might be more idiomatic.
+    *   `from collections import Counter`
+    *   `return dict(Counter(seq[i:i+k] for i in range(len(seq) - k + 1)))`
+
+    Wait, let's check if `Counter` works for the edge cases.
+    If `k > len(seq)`, the range is empty, `Counter()` returns `{}`, `dict({})` is `{}`.
+    If `k < 1`, the instruction says return empty dict. My manual check handled it.
+    Let's check `k=0`. The problem says `k < 1` return empty dict.
+
+    Using `collections.Counter` is cleaner.
+
+    ```python
+    from collections import Counter
+
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        return dict(Counter(seq[i:i+k] for i in range(len(seq) - k + 1)))
+    ```
+
+    Actually, the manual loop is just as good and doesn't require an import, making it very "standard library" and clean. I'll stick to the simple loop or use `Counter`. Let's go with `Counter` for elegance.
+
+    *Self-correction*: The user asked for "only the code".
+
+    Let's re-verify `k > len(seq)` logic.
+    If `seq = "A"`, `k = 2`. `len(seq) - k + 1 = 1 - 2 + 1 = 0`. `range(0)` is empty. `Counter` of empty generator is `Counter()`. `dict(Counter())` is `{}`. Correct.
+    If `k = 0`. `k < 1` condition returns `{}`. Correct.
+
+    One detail: `kmer_counts("AAAA", 2)`
+    `range(4 - 2 + 1)` = `range(3)` -> 0, 1, 2.
+    i=0: `AA`
+    i=1: `AA`
+    i=2: `AA`
+    Result: `{'AA': 3}`. Correct.
+
+    Final check on requirements:
+    - `kmer_counts(seq: str, k: int) -> dict`
+    - returns dict mapping k-mer to count.
+    - return empty dict if `k > len(seq)` or `k < 1`.
+    - Use only standard library.
+    - Only code, no explanation, no example.
+
+    Code:
+    ```python
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        counts = {}
+        for i in range(len(seq) - k + 1):
+            kmer = seq[i : i + k]
+            counts[kmer] = counts.get(kmer, 0) + 1
+        return counts
+    ```
+
+    Wait, I should probably check if the imports are allowed. "Use only the Python standard library" usually means you can use `collections`.
+
+    Let's provide the loop version to be safe and avoid an import if possible, though `Counter` is part of standard lib. The loop version is very straightforward.
+
+    One more edge case: `seq = ""`. `len(seq) = 0`. If `k = 1`, `k > len(seq)` is true, returns `{}`. Correct.
+
+    Final Code Structure:
+    ```python
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        
+        counts = {}
+        for i in range(len(seq) - k + 1):
+            kmer = seq[i : i + k]
+            counts[kmer] = counts.get(kmer, 0) + 1
+        return counts
+    ```
+
+    Actually, if I use `collections.Counter`, it's cleaner.
+
+    ```python
+    from collections import Counter
+
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        return dict(Counter(seq[i:i+k] for i in range(len(seq) - k + 1)))
+    ```
+
+    I'll use the loop version to be extremely direct and avoid the extra import line in a single-function request, though both are valid.
+
+    Actually, let's use `dict` with a loop to ensure it's as simple as possible.
+
+    ```python
+    def kmer_counts(seq: str, k: int) -> dict:
+        if k < 1 or k > len(seq):
+            return {}
+        counts = {}
+        for i in range(len(seq) - k + 1):
+            kmer = seq[i : i + k]
+            counts[kmer] = counts.get(kmer, 0) + 1
+        return counts
+    ```
+    This looks perfect.
+
+    Wait, one tiny detail: `range(len(seq) - k + 1)`.
+    If `seq = "ABC"`, `k = 2`.
+    `len(seq) = 3`.
+    `range(3 - 2 + 1)` = `range(2)` -> 0, 1.
+    `seq[0:2]` = "AB"
+    `seq[1:3]` = "BC"
+    Correct.
+
+    If `seq = "ABC"`, `k = 3`.
+    `range(3 - 3 + 1)` = `range(1)` -> 0.
+    `seq[0:3]` = "ABC"
+    Correct.
+
+    If `seq = "ABC"`, `k = 4`.
+    `k > len(seq)` -> returns `{}`. Correct.
+
+    Final code block structure.
+
+### ANSWER
+```python
+def kmer_counts(seq: str, k: int) -> dict:
+    if k < 1 or k > len(seq):
+        return {}
+    
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i : i + k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+```

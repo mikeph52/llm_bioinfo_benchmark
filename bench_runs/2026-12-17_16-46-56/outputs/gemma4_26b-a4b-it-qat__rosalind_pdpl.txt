@@ -1,0 +1,557 @@
+### THINKING
+*   Input: A multiset of $n(n-1)/2$ positive integers $L$.
+    *   Output: A list of $n$ non-negative integers $X = [x_0, x_1, \dots, x_{n-1}]$ such that the multiset of all pairwise differences $\{x_j - x_i \mid 0 \le i < j < n\}$ is equal to $L$.
+    *   Constraints: $X$ must contain 0, be in ascending order, and contain $n$ non-negative integers. $n$ up to 20.
+    *   Problem Type: This is the "Turnpike Problem" or the "Partial Digest Problem".
+
+    *   The input list $L$ contains $N = n(n-1)/2$ distances.
+    *   We can find $n$ from $N$ using $n(n-1)/2 = N \implies n^2 - n - 2N = 0 \implies n = (1 + \sqrt{1 + 8N}) / 2$.
+    *   $n$ must be an integer.
+
+    *   The problem can be solved using a backtracking algorithm.
+    *   Let $X$ be the set of values we are building.
+    *   The largest element $x_{n-1}$ must be equal to the maximum value in $L$.
+    *   Let's sort $L$ in descending order.
+    *   We can represent the state of the search as the set of elements already placed in $X$ and the remaining distances in $L$.
+    *   A common strategy is to pick the largest remaining distance $d$ in $L$ and decide if $d$ is $x_{n-1} - x_i$ or $x_j - x_0$ (where $x_0 = 0$).
+
+    Wait, the standard algorithm for the Turnpike problem:
+    1.  Let $L$ be the multiset of distances.
+    2.  Let $X = [0, \max(L)]$.
+    3.  Let $L' = L \setminus \{\max(L)\}$.
+    4.  Use backtracking to find the remaining $n-2$ elements.
+    5.  In each step, pick the largest $d \in L'$.
+    6.  $d$ can be either:
+        a) $x_{n-1} - x_k$ for some $x_k$ already in $X$.
+        b) $x_k - 0$ for some $x_k$ already in $X$ (but we need to be careful here).
+
+    Let's refine the backtracking:
+    *   `solve(L, X)`:
+        *   If $L$ is empty, return $X$.
+        *   $d = \max(L)$.
+        *   Option 1: Assume $d$ is $x_{max} - x_k$ for some $x_k \in X$.
+            *   Check if all distances $\{|d - x| : x \in X \text{ or } |x - (x_{max}-d)| \text{? No...}\}$ (this is getting complicated).
+
+    Let's use the approach from Skiena's "The Algorithm Design Manifesto":
+    `Backtrack(L, X, n)`:
+    *   If $L$ is empty: return $X$ (if $X$ has $n$ elements).
+    *   $d = \max(L)$.
+    *   Case 1: $d$ is a distance from $x_{max}$ to some $x_i$.
+        *   Try placing $x_i = x_{max} - d$.
+        *   Verify if $x_i$ can be added to $X$: Check if all distances $\{|x_i - x| : x \in X\}$ are in $L$.
+        *   If yes, add $x_i$ to $X$, remove those distances from $L$, and call `Backtrack(L, X, n)`.
+    *   Case 2: $d$ is a distance from $0$ to some $x_i$.
+        *   Try placing $x_i = d$.
+        *   Verify if $x_i$ can be added to $X$: Check if all distances $\{|x_i - x| : x \in X\}$ are in $L$.
+        *   If yes, add $x_i$ to $X$, remove those distances from $L$, and call `Backtrack(L, X, n)`.
+
+    Wait, the $x_i = d$ case is for when $d$ is a distance from $x_{n-1}$ to some $x_i$, but we don't know if $x_i$ is "from the left" (0) or "from the right" ($x_{n-1}$).
+    Let's refine this.
+
+    1.  Let $X = [0, \max(L)]$.
+    2.  Let $L$ be the multiset of remaining distances.
+    3.  `backtrack(X, L)`:
+        *   If $L$ is empty: return $X$ if len(X) == $n$ else None.
+        *   $d = \max(L)$.
+        *   // Case 1: $d$ is a distance from $x_{max}$ to some $x_k$ (where $x_k \in X$).
+            *   $x_{new} = x_{max} - d$.
+            *   Check if $x_{new}$ is valid:
+                *   For all $x \in X$, is $|x_{new} - x| \in L$? (Need to handle multiplicities!)
+            *   If valid:
+                *   $L' = L \setminus \{|x_{new} - x| : x \in X\}$
+                *   $X' = X \cup \{x_{new}\}$
+                *   `res = backtrack(X', L', n)`
+                *   If `res` is not None, return `res`.
+        *   // Case 2: $d$ is a distance from $0$ to some $x_k$ (where $x_k \in X$).
+            *   $x_{new} = d$.
+            *   Check if $x_{new}$ is valid:
+                *   For all $x \in X$, is $|x_{new} - x| \in L$?
+            *   If valid:
+                *   $L' = L \setminus \{|x_{new} - x| : x \in X\}$
+                *   $X' = X \cup \{x_{new}\}$
+                *   `res = backtrack(X', L', n)`
+                *   If `res` is not None, return `res`.
+        *   Return None.
+
+    Actually, the $d$ in Case 1 and Case 2 is always $\max(L)$. The choice is whether the largest remaining distance $d$ is $x_{max} - x_i$ or $x_i - 0$.
+
+    Wait, there's a more standard way:
+    Let $X$ be the current set of points. Initially $X = \{0, \max(L)\}$.
+    Let $L$ be the multiset of distances.
+    At each step, pick the largest distance $d$ in $L$.
+    The distance $d$ must be either:
+    1.  A distance from $x_{max}$ to some $x_i$ ($x_{max} - x_i = d \implies x_i = x_{max} - d$)
+    2.  A distance from $0$ to some $x_i$ ($x_i - 0 = d \implies x_i = d$)
+
+    Let's refine the "Check if valid" step.
+
+    ```python
+    from collections import Counter
+
+    def backtrack(L_counter, X, n):
+        if len(X) == n:
+            return X if not L_counter else None
+
+        d = max(L_counter.keys())
+        
+        # Try Case 1: d is distance from max(X) to some x_i
+        # Wait, the max value in X might not be max(L).
+        # The actual max value in X is always the original max(L).
+        # Let's use x_max = max(X)
+        x_max = max(X)
+        
+        # Candidate 1: x_new = x_max - d
+        # Candidate 2: x_new = d
+        
+        for x_new in [x_max - d, d]:
+            if x_new in X: continue # already in X
+            # This is actually not quite right because x_new could be already in X 
+            # if we're not careful, but the problem says the set is X.
+            # However, the input says it's a multiset, so x_new could be a repeat.
+            # Wait, "a list X of n nonnegative integers, containing 0, in ascending order".
+            # "the multiset of all positive differences between pairs of elements of X equals L".
+            # This means the differences are what matters.
+
+            # Check if all distances |x_new - x| for x in X are in L_counter
+            needed = []
+            possible = True
+            for x in X:
+                diff = abs(x_new - x)
+                if diff > 0:
+                    needed.append(diff)
+                    if L_counter[diff] <= needed.count(diff): # This is not quite efficient
+                        # but let's refine the check
+                        pass # see below
+            
+            # Let's refine the check
+            # ...
+    ```
+
+    Let's refine the `needed` and `possible` check:
+    ```python
+    def backtrack(L_counter, X, n):
+        if len(X) == n:
+            return X if sum(L_counter.values()) == 0 else None
+
+        # Find the largest distance in L
+        d = max(L_counter.keys())
+        while d > 0 and L_counter[d] == 0:
+            # This is slow, better to use sorted keys or a max-heap
+            # But L_counter.keys() only has keys with count > 0
+            pass
+
+        # Actually, let's get all keys with count > 0
+        active_keys = [k for k, v in L_counter.items() if v > 0]
+        if not active_keys:
+            return X if len(X) == n else None
+        d = max(active_keys)
+
+        x_max = max(X)
+        
+        for x_new in [x_max - d, d]:
+            # Check if x_new is already in X
+            # Wait, the set X could have duplicate values?
+            # "X of n nonnegative integers, containing 0, in ascending order, such that 
+            # the multiset of all positive differences... equals L".
+            # If X = [0, 2, 2, 4], differences are |2-0|, |2-0|, |4-2|, |4-2|, |4-0|... No.
+            # The differences are: (2-0)=2, (2-0)=2, (4-2)=2, (4-2)=2, (4-0)=4.
+            # Multiset of differences: {2, 2, 2, 2, 4}.
+            # The problem says L is a list of n*(n-1)/2 positive integers.
+            # If n=3, L has 3*2/2 = 3 elements. If X=[0, 2, 2], differences are |2-0|, |2-0|, |2-2|=0?
+            # No, the problem says "all positive differences".
+            # So if X = [0, 2, 2], positive differences are 2, 2. (Only 2 differences, but n(n-1)/2=3)
+            # This means X must have n distinct elements?
+            # Let's re-read: "X of n nonnegative integers... the multiset of all positive differences between pairs of elements of X equals L".
+            # If X has n elements, there are n(n-1)/2 pairs. If all differences are positive, there are n(n-1)/2 differences.
+            # If some differences are 0, they wouldn't be in L (since L contains positive integers).
+            # So all x_i must be distinct.
+
+            # Let's assume x_new must not be in X.
+            if x_new in X: continue 
+            # Wait, x_new could be in X, but then some differences would be 0.
+            # The problem says L contains "positive integers".
+            # This implies all differences are > 0, so all x_i in X must be distinct.
+            # Wait, if x_new is already in X, the distance |x_new - x_new| = 0 is not in L.
+            # This is only possible if we don't include the 0 difference.
+            # But we must include n(n-1)/2 differences. If some are 0, we won't have enough.
+            # So all x_i in X must be distinct.
+
+            # Let's re-check the "x_new in X" part.
+            # If x_new is already in X, it's not a new element.
+            # If x_new is already in X, it's not going to help us.
+            
+            # Let's use a counter for L
+            needed = Counter()
+            possible = True
+            for x in X:
+                diff = abs(x_new - x)
+                if diff == 0:
+                    # This shouldn't happen if all x_i are distinct
+                    possible = False
+                    break
+                needed[diff] += 1
+            
+            if possible:
+                # Check if needed distances are available in L_counter
+                for diff, count in needed.items():
+                    if L_counter[diff] < count:
+                        possible = False
+                        break
+            
+            if possible:
+                # Try to add x_new to X
+                for diff, count in needed.items():
+                    L_counter[diff] -= count
+                
+                X.append(x_new)
+                res = backtrack(L_counter, X, n)
+                if res: return res
+                
+                # Backtrack
+                X.pop()
+                for diff, count in needed.items():
+                    L_counter[diff] += count
+                    
+        return None
+    ```
+
+    Wait, the `x_max = max(X)` could be wrong because the largest element in $X$ is not always the largest in $L$.
+    Actually, the largest element in $X$ *is* the largest element in $L$.
+    So we should start $X = [0, \max(L)]$.
+
+    Wait, I should also check if $x_{new}$ is already in $X$ to avoid duplicates, and if $x_{new}$ is already in $X$ it means we're not making progress.
+
+    Let's refine the `backtrack` function with these thoughts.
+
+    ```python
+    from collections import Counter
+
+    def restriction_map(L):
+        n_val = len(L)
+        # n*(n-1)/2 = n_val
+        # n^2 - n - 2*n_val = 0
+        # n = (1 + sqrt(1 + 8*n_val)) / 2
+        n = int((1 + (1 + 8 * n_val)**0.5) / 2)
+        
+        L_counter = Counter(L)
+        max_val = max(L)
+        X = [0, max_val]
+        
+        # Remove the max_val from L_counter
+        L_counter[max_val] -= 1
+        if L_counter[max_val] == 0:
+            del L_counter[max_val]
+
+        def solve(current_X, current_L_counter):
+            if len(current_X) == n:
+                return sorted(current_X)
+            
+            # Find largest distance in L_counter
+            d = max(current_L_counter.keys())
+            
+            x_max = max(current_X)
+            
+            # The two candidates for x_new are:
+            # 1. x_max - d
+            # 2. d
+            
+            # We need to try both. However, to ensure we don't re-check 
+            # the same x_new (like if x_max - d == d), we should handle it.
+            candidates = sorted(list(set([x_max - d, d])), reverse=True)
+            
+            for x_new in candidates:
+                if x_new in current_X:
+                    continue
+                
+                # Check if all |x_new - x| for x in current_X are in current_L_counter
+                needed = Counter()
+                possible = True
+                for x in current_X:
+                    diff = abs(x_new - x)
+                    if diff == 0:
+                        possible = False
+                        break
+                    needed[diff] += 1
+                    if current_L_counter[diff] < needed[diff]:
+                        possible = False
+                        break
+                
+                if possible:
+                    # Update L_counter and current_X
+                    for diff, count in needed.items():
+                        current_L_counter[diff] -= count
+                        if current_L_counter[diff] == 0:
+                            del current_L_counter[diff]
+                    
+                    current_X.append(x_new)
+                    res = solve(current_X, current_L_counter)
+                    if res:
+                        return res
+                    
+                    # Backtrack
+                    current_X.pop()
+                    for diff, count in needed.items():
+                        current_L_counter[diff] += count
+            
+            return None
+
+        # Initial call
+        # The initial X is [0, max_val], and L_counter has max_val removed.
+        # But the max(L) is already in X, and we've already removed it from L_counter.
+        # The max distance in L_counter is now the second largest distance in L.
+        # Wait, the initial max_val is already in X, so we should remove it from L_counter.
+        # Let's re-evaluate:
+        # Initial:
+        # X = [0, max_val]
+        # L_counter = Counter(L)
+        # L_counter[max_val] -= 1
+        # ...
+        # But wait, max_val is a distance, not a point.
+        # The distance max_val must be (max_val - 0).
+        # Let's fix this.
+        
+        # Correct approach:
+        # Initial:
+        # X = [0, max_val]
+        # L_counter = Counter(L)
+        # L_counter[max_val] -= 1
+        # (if L_counter[max_val] == 0: del L_counter[max_val])
+        # solve(X, L_counter)
+    ```
+
+    Let's re-check the initial state.
+    Example: $L = [2, 2, 3, 3, 4, 5, 6, 7, 8, 10]$, $n=5$.
+    1.  `max_val = 10`.
+    2.  `X = [0, 10]`.
+    3.  `L_counter = {2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1, 10:1}`.
+    4.  Wait, `10` is the distance $10-0$. So `L_counter[10]` becomes 0.
+    5.  `L_counter = {2:2, 3:2, 4:1, 5:1, 6:1, 7:1, 8:1}`.
+    6.  `d = max(L_counter) = 8`.
+    7.  `x_max = 10`.
+    8.  Candidates for `x_new`: `10-8 = 2` or `8`.
+    9.  Try `x_new = 2`:
+        *   `needed` distances from `2` to `[0, 10]`: `|2-0|=2`, `|2-10|=8`.
+        *   Check if `2` and `8` are in `L_counter`. Yes.
+        *   `L_counter` becomes `{2:1, 3:2, 4:1, 5:1, 6:1, 7:1}`.
+        *   `X = [0, 10, 2]`.
+        *   Next `d = max(L_counter) = 7`.
+        *   `x_max = 10`.
+        *   Candidates for `x_new`: `10-7 = 3` or `7`.
+        *   Try `x_new = 7`:
+            *   `needed` distances from `7` to `[0, 10, 2]`: `|7-0|=7, |7-10|=3, |7-2|=5`.
+            *   Check if `7, 3, 5` are in `L_counter`. Yes.
+            *   `L_counter` becomes `{2:1, 3:1, 4:1, 6:1}`.
+            *   `X = [0, 10, 2, 7]`.
+            *   Next `d = max(L_counter) = 6`.
+            *   `x_max = 10`.
+            *   Candidates for `x_new`: `10-6 = 4` or `6`.
+            *   Try `x_new = 4`:
+                *   `needed` distances from `4` to `[0, 10, 2, 7]`: `|4-0|=4, |4-10|=6, |4-2|=2, |4-7|=3`.
+                *   Check if `4, 6, 2, 3` are in `L_counter`. Yes.
+                *   `L_counter` becomes `{}`.
+                *   `X = [0, 10, 2, 7, 4]`.
+                *   `len(X) = 5 = n`.
+                *   Return `sorted(X) = [0, 2, 4, 7, 10]`.
+    Correct!
+
+    Let's consider the case where `max(L)` is not `x_max - 0`.
+    Wait, the maximum distance must be between the smallest element ($0$) and the largest element ($x_{n-1}$).
+    So $x_{n-1} = \max(L)$. This is correct.
+
+    What if there are multiple `max(L)` in `L`?
+    The initial `L_counter[max_val] -= 1` should be careful.
+    Let's use `L_counter = Counter(L)` and `L_counter[max_val] -= 1`.
+
+    Wait, the `d = max(current_L_counter.keys())` part might be slow if I'm not careful.
+    But `L_counter.keys()` only contains keys where `count > 0`.
+    Wait, that's only true if I delete the key when its count reaches zero.
+    I should use `if current_L_counter[diff] == 0: del current_L_counter[diff]` when decrementing.
+
+    Also, I should handle the case where `max_val` might be repeated in `L`?
+    Yes, `L_counter[max_val] -= 1` is correct.
+
+    One more thing: `candidates = sorted(list(set([x_max - d, d])), reverse=True)`.
+    Should it be `x_max - d` or `d`? Let's re-verify.
+    In the example, `d = 8`, `x_max = 10`, `x_new` could be `10-8=2` or `8`.
+    Wait, if `x_new = 8`, then the distances from `8` to `{0, 10}` are `|8-0|=8` and `|8-10|=2`.
+    So `8` is a candidate for `x_new`.
+    This is because `d` could be $x_{n-1} - x_i$ (so $x_i = x_{n-1} - d$) or $x_i - 0$ (so $x_i = d$).
+    Wait, if `d` is $x_{n-1} - x_i$, then $x_i = x_{n-1} - d$.
+    If `d` is $x_i - 0$, then $x_i = d$.
+    Wait, `x_max` is always $x_{n-1}$. This is correct.
+
+    One more thing: `max(L_counter.keys())` will fail if `L_counter` is empty.
+    But the `if len(current_X) == n:` check is before that.
+
+    Let's double-check the `x_new` candidate logic.
+    The largest distance in the current multiset $L$ must be either:
+    1.  $x_{n-1} - x_i$ (distance from the largest element to some $x_i \in X$)
+    2.  $x_i - 0$ (distance from the smallest element to some $x_i \in X$)
+    Wait, $x_{n-1}$ is the largest element in $X$. So the largest distance in $L$ must be $x_{n-1} - x_i$ or $x_j - x_0$.
+    Wait, $x_{n-1}$ is the largest element in $X$, so $x_{n-1} - x_0$ is the largest distance in $L$.
+    Since we already used $x_{n-1} - x_0$ to set $X = [0, \max(L)]$, the *next* largest distance in $L$ must be either:
+    -   $x_{n-1} - x_i$ for some $i \in \{1, \dots, n-2\}$
+    -   $x_i - 0$ for some $i \in \{1, \dots, n-2\}$
+    So `x_new` is either $x_{n-1} - d$ or $d$.
+    Yes, this is correct.
+
+    Wait, `x_max = max(current_X)`.
+    Is it always `x_max = max(L_original)`?
+    Yes, because we always add elements that are either $d$ or $x_{n-1}-d$, and $d \le x_{n-1}$ and $x_{n-1}-d \le x_{n-1}$.
+    So the maximum element in $X$ remains $x_{n-1}$.
+
+    Wait, what if $n$ is small?
+    If $n=2$, $L = [d]$.
+    $x_0=0, x_1=d$. $X=[0, d]$. $n=2$.
+    `L_counter = {d: 1}`.
+    `x_max = d`.
+    `X = [0, d]`.
+    `L_counter[d] -= 1` $\implies$ `L_counter = {}`.
+    `len(X) = 2`, return `sorted(X)`. Correct.
+
+    Final check on the `backtrack` function:
+    -   The `max(current_L_counter.keys())` is correct if we delete the key when count becomes 0.
+    -   `candidates = sorted(list(set([x_max - d, d])), reverse=True)` is a good idea.
+    -   `current_X` should be updated carefully.
+
+    ```python
+    from collections import Counter
+
+    def restriction_map(L):
+        n_val = len(L)
+        n = int((1 + (1 + 8 * n_val)**0.5) / 2)
+        L_counter = Counter(L)
+        max_val = max(L)
+        X = [0, max_val]
+        L_counter[max_val] -= 1
+        if L_counter[max_val] == 0:
+            del L_counter[max_val]
+
+        def solve(current_X, current_L_counter):
+            if len(current_X) == n:
+                return sorted(current_X)
+            
+            # Find the largest distance in current_L_counter
+            # Using max(current_L_counter) is efficient since the number of 
+            # distinct distances is at most n(n-1)/2 and n <= 20.
+            d = max(current_L_counter.keys())
+            
+            x_max = current_X[-1] # This is not always the max, let's use max(current_X)
+            # Wait, x_max is always max(X) as long as we add elements within [0, x_max]
+            # Let's just use max(current_X) to be safe.
+            x_max = max(current_X)
+            
+            for x_new in sorted(list(set([x_max - d, d])), reverse=True):
+                if x_new in current_X:
+                    continue
+                
+                needed = Counter()
+                possible = True
+                for x in current_X:
+                    diff = abs(x_new - x)
+                    if diff == 0:
+                        possible = False
+                        break
+                    needed[diff] += 1
+                    if current_L_counter[diff] < needed[diff]:
+                        possible = False
+                        break
+                
+                if possible:
+                    for diff, count in needed.items():
+                        current_L_counter[diff] -= count
+                        if current_L_counter[diff] == 0:
+                            del current_L_counter[diff]
+                    
+                    current_X.append(x_new)
+                    res = solve(current_X, current_L_counter)
+                    if res:
+                        return res
+                    
+                    current_X.pop()
+                    for diff, count in needed.items():
+                        current_L_counter[diff] += count
+            return None
+
+        return solve(X, L_counter)
+    ```
+
+    Wait, `x_max = max(current_X)` is fine, but let's be careful.
+    The `solve` function is called with `current_X = [0, max_val]`.
+    The first `x_max` will be `max_val`.
+    The next elements added will be `x_max - d` or `d`.
+    Since $d \le max\_val$, $x\_max - d$ is also $\le max\_val$.
+    And $d$ is also $\le max\_val$.
+    So the max element in `current_X` will always be `max_val`.
+    This is good.
+
+### ANSWER
+```python
+from collections import Counter
+
+def restriction_map(L: list) -> list:
+    n_val = len(L)
+    # n*(n-1)/2 = n_val => n^2 - n - 2*n_val = 0
+    n = int((1 + (1 + 8 * n_val)**0.5) / 2)
+    
+    L_counter = Counter(L)
+    max_val = max(L)
+    X = [0, max_val]
+    
+    # Initial decrement of max_val as it is the distance between 0 and max_val
+    L_counter[max_val] -= 1
+    if L_counter[max_val] == 0:
+        del L_counter[max_val]
+
+    def solve(current_X, current_L_counter):
+        if len(current_X) == n:
+            return sorted(current_X)
+        
+        # Pick the largest distance remaining in L
+        d = max(current_L_counter.keys())
+        
+        # The max element in current_X will always be the original max(L)
+        x_max = max(current_X)
+        
+        # The largest distance d must be either (x_max - x_i) or (x_i - 0)
+        # for some x_i in current_X.
+        candidates = sorted(list(set([x_max - d, d])), reverse=True)
+        
+        for x_new in candidates:
+            if x_new in current_X:
+                continue
+            
+            needed = Counter()
+            possible = True
+            for x in current_X:
+                diff = abs(x_new - x)
+                if diff == 0:
+                    possible = False
+                    break
+                needed[diff] += 1
+                if current_L_counter[diff] < needed[diff]:
+                    possible = False
+                    break
+            
+            if possible:
+                # Temporarily remove needed distances from current_L_counter
+                for diff, count in needed.items():
+                    current_L_counter[diff] -= count
+                    if current_L_counter[diff] == 0:
+                        del current_L_counter[diff]
+                
+                current_X.append(x_new)
+                res = solve(current_X, current_L_counter)
+                if res:
+                    return res
+                
+                # Backtrack
+                current_X.pop()
+                for diff, count in needed.items():
+                    current_L_counter[diff] += count
+        
+        return None
+
+    return solve(X, L_counter)
+
+```

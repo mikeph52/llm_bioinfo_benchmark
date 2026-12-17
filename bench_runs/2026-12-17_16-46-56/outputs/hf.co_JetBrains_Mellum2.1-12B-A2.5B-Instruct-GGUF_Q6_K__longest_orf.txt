@@ -1,0 +1,93 @@
+```python
+def longest_orf(seq: str) -> str:
+    if not seq:
+        return ""
+    
+    # Codon table for translation (DNA -> protein)
+    codon_table = {
+        'TTT':'F', 'TTC':'F', 'TTA':'L', 'TTG':'L',
+        'CTT':'L', 'CTC':'L', 'CTA':'L', 'CTG':'L',
+        'ATT':'I', 'ATC':'I', 'ATA':'I', 'ATG':'M',
+        'GTT':'V', 'GTC':'V', 'GTA':'V', 'GTG':'V',
+        'TCT':'S', 'TCC':'S', 'TCA':'S', 'TCG':'S',
+        'CCT':'P', 'CCC':'P', 'CCA':'P', 'CCG':'P',
+        'ACT':'T', 'ACC':'T', 'ACA':'T', 'ACG':'T',
+        'GCT':'A', 'GCC':'A', 'GCA':'A', 'GCG':'A',
+        'TAT':'Y', 'TAC':'Y', 'TAA':'*', 'TAG':'*',
+        'CAT':'H', 'CAC':'H', 'CAA':'Q', 'CAG':'Q',
+        'AAT':'N', 'AAC':'N', 'AAA':'K', 'AAG':'K',
+        'GAT':'D', 'GAC':'D', 'GAA':'E', 'GAG':'E',
+        'TGT':'C', 'TGC':'C', 'TGA':'*', 'TGG':'W',
+        'CGT':'R', 'CGC':'R', 'CGA':'R', 'CGG':'R',
+        'AGT':'S', 'AGC':'S', 'AGA':'R', 'AGG':'R',
+        'GGT':'G', 'GGC':'G', 'GGA':'G', 'GGG':'G',
+    }
+    
+    stop_codons = {'TAA', 'TAG', 'TGA'}
+    
+    best_protein = ""
+    
+    # Helper to get protein from a sequence (without stop)
+    def translate(dna_seq):
+        protein = []
+        for i in range(0, len(dna_seq) - 2, 3):
+            codon = dna_seq[i:i+3]
+            if len(codon) < 3:
+                break
+            aa = codon_table.get(codon, '')
+            if aa == '*':
+                break
+            protein.append(aa)
+        return ''.join(protein)
+    
+    # Check all 6 frames (3 forward, 3 reverse complement)
+    for strand in [seq, seq[::-1].translate(str.maketrans('ATCG', 'TAGC'))]:
+        # For reverse complement, we need to map correctly
+        if strand == seq[::-1].translate(str.maketrans('ATCG', 'TAGC')):
+            # This is reverse complement
+            pass
+        # We'll handle forward and reverse separately
+    
+    # Let's re-implement clearly:
+    
+    def reverse_complement(s):
+        comp = {'A':'T', 'T':'A', 'C':'G', 'G':'C'}
+        return ''.join(comp[base] for base in reversed(s))
+    
+    best_protein = ""
+    
+    # Forward strands, 3 frames
+    for frame in range(3):
+        for strand_seq in [seq, reverse_complement(seq)]:
+            # Extract this frame
+            if frame == 0:
+                dna = strand_seq
+            elif frame == 1:
+                dna = strand_seq[1:]
+            elif frame == 2:
+                dna = strand_seq[2:]
+            
+            # Find ORFs in this frame
+            i = 0
+            while i < len(dna) - 2:
+                if dna[i:i+3] == 'ATG':
+                    # Found start
+                    j = i + 3
+                    # Look for stop in frame
+                    while j <= len(dna) - 3:
+                        codon = dna[j:j+3]
+                        if codon in stop_codons:
+                            # ORF from i to j (excluding stop)
+                            orf_seq = dna[i:j]  # from start to just before stop
+                            protein = translate(orf_seq)
+                            if len(protein) > len(best_protein):
+                                best_protein = protein
+                            break
+                        j += 3
+                    # Move past this start
+                    i += 3
+                else:
+                    i += 1
+    
+    return best_protein
+```

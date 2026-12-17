@@ -1,0 +1,55 @@
+### THINKING
+The user wants a function that translates DNA to protein using the standard genetic code. Let me write just the code.
+
+Standard genetic code codon table (DNA -> amino acid):
+- TTT->F, TTC->F, TTA->L, TTG->L
+- CTT->L, CTC->L, CTA->L, CTG->L
+- ATT->I, ATC->I, ATA->I, ATG->M
+- GTT->V, GTC->V, GTA->V, GTG->V
+- TCT->S, TCC->S, TCA->S, TCG->S
+- CCT->P, CCC->P, CCA->P, CCG->P
+- ACT->T, ACC->T, ACA->T, ACG->T
+- GCT->A, GCC->A, GCA->A, GCG->A
+- TAT->Y, TAC->H, TAA->*, TAG->*
+- CAT->H, CAC->H, CAA->Q, CAG->Q
+- AAT->N, AAC->N, AAA->K, AAG->K
+- GAT->D, GAC->D, GAA->E, GAG->E
+- TGT->C, TGC->C, TGA->*, TGG->W
+- CGT->R, CGC->R, CGA->R, CGG->R
+- AGT->S, AGC->S, AGA->R, AGG->R
+- GTT->V, GTC->V, GTA->V, GTG->V
+
+Wait, I already have GTT->V etc. Let me be careful.
+
+Let me just write a clean codon table dictionary and iterate through it.
+
+### ANSWER
+```python
+STOP = {'TAA', 'TAG', 'TGA'}
+TABLE = {
+    'TTT': 'F', 'TTC': 'F', 'TTA': 'L', 'TTG': 'L',
+    'CTT': 'L', 'CTC': 'L', 'CTA': 'L', 'CTG': 'L',
+    'ATT': 'I', 'ATC': 'I', 'ATA': 'I', 'ATG': 'M',
+    'GTT': 'V', 'GTC': 'V', 'GTA': 'V', 'GTG': 'V',
+    'TCT': 'S', 'TCC': 'S', 'TCA': 'S', 'TCG': 'S',
+    'CCT': 'P', 'CCC': 'P', 'CCA': 'P', 'CCG': 'P',
+    'ACT': 'T', 'ACC': 'T', 'ACA': 'T', 'ACG': 'T',
+    'GCT': 'A', 'GCC': 'A', 'GCA': 'A', 'GCG': 'A',
+    'TAT': 'Y', 'TAC': 'H', 'TAA': '*', 'TAG': '*',
+    'CAT': 'H', 'CAC': 'H', 'CAA': 'Q', 'CAG': 'Q',
+    'AAT': 'N', 'AAC': 'N', 'AAA': 'K', 'AAG': 'K',
+    'GAT': 'D', 'GAC': 'D', 'GAA': 'E', 'GAG': 'E',
+    'TGT': 'C', 'TGC': 'C', 'TGA': '*', 'TGG': 'W',
+    'CGT': 'R', 'CGC': 'R', 'CGA': 'R', 'CGG': 'R',
+    'AGT': 'S', 'AGC': 'S', 'AGA': 'R', 'AGG': 'R',
+    'GGT': 'G', 'GGC': 'G', 'GGA': 'G', 'GGG': 'G',
+}
+
+def translate(dna: str) -> str:
+    protein = []
+    for i in range(0, len(dna) - 2, 3):
+        codon = dna[i:i+3]
+        if codon in TABLE:
+            protein.append(TABLE[codon])
+    return ''.join(protein)
+```

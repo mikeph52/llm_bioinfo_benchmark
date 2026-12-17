@@ -1,0 +1,105 @@
+### THINKING
+We need answer only code in single python code block no explanation. Need produce function translate(dna:str)->str. Need standard genetic code. Need be careful codon table. Standard code:
+TTT F, TTC F, TTA L, TTG L
+CTT L, CTC L, CTA L, CTG L
+ATT I, ATC I, ATA I, ATG M
+GTT V, GTC V, GTA V, GTG V
+TCT S, TCC S, TCA S, TCG S
+CCT P, CCC P, CCA P, CCG P
+ACT T, ACC T, ACA T, ACG T
+GCT A, GCC A, GCA A, GCG A
+TAT Y, TAC Y, TAA *, TAG *
+CAT H, CAC H, CAA Q, CAG Q
+AAT N, AAC N, AAA K, AAG K
+GAT D, GAC D, GAA E, GAG E
+TGT C, TGC C, TGA *, TGG W
+CGT R, CGC R, CGA R, CGG R
+AGT S, AGC S, AGA R, AGG R
+GGT G, GGC G, GGA G, GGG G
+
+Need translate from first base codon by codon. Ignore trailing incomplete codon. Validate DNA? Uppercase only per prompt. Should not use Bio. Could include table as dict. Use only stdlib. Need ensure no explanation. Code block only.
+
+Need decide implementation details. Could simply:
+def translate(dna: str) -> str:
+    table = {...}
+    protein = []
+    for i in range(0, len(dna) - len(dna)%3, 3):
+        codon = dna[i:i+3]
+        protein.append(table.get(codon, 'X')?)
+
+Need handle invalid codons? Prompt says DNA sequence uppercase, standard genetic code. It doesn't specify behavior for invalid codons or non-ACGT. Could either raise KeyError or return X. Need infer expected. Typical coding challenge expects KeyError? We should make robust. The type hint says DNA sequence (uppercase), likely only A,C,G,T. Standard genetic code. Use table lookup; unknown codons could raise KeyError. But perhaps better to use 'X' for unknown? No spec. Avoid inventing behavior. If only valid uppercase DNA, table lookup works. Keep simple. Need standard genetic code. Could include STOP_CODONS? Not needed.
+
+Need ensure trailing incomplete codon ignored: range(0, len(dna)//3*3,3) or while. Use for i in range(0, len(dna), 3): codon = dna[i:i+3]; if len(codon)==3: append. That ignores trailing. Simpler.
+
+Need produce only code. Could include no comments? Code can include table. Fine. Need single ```python code block. No extra text.
+
+Check standard genetic code mapping exactly. Let's ensure no mistakes.
+
+Standard table rows by first base T:
+TTT Phe F; TTC F; TTA Leu L; TTG L
+TCT Ser S; TCC S; TCA S; TCG S
+TAT Tyr Y; TAC Y; TAA Stop; TAG Stop
+TGT Cys C; TGC C; TGA Stop; TGG Trp W
+C:
+CTT L; CTC L; CTA L; CTG L
+CCT Pro P; CCC P; CCA P; CCG P
+CAT His H; CAC H; CAA Gln Q; CAG Q
+CGT Arg R; CGC R; CGA R; CGG R
+A:
+ATT Ile I; ATC I; ATA I; ATG Met M
+ACT Thr T; ACC T; ACA T; ACG T
+AAT Asn N; AAC N; AAA Lys K; AAG K
+AGT Ser S; AGC S; AGA Arg R; AGG R
+G:
+GTT Val V; GTC V; GTA V; GTG V
+GCT Ala A; GCC A; GCA A; GCG A
+GAT Asp D; GAC D; GAA Glu E; GAG E
+GGT Gly G; GGC G; GGA G; GGG G
+
+Could write table with all 64 entries. Need ensure dict literal valid. Long but okay. Could generate table programmatically from a compact structure to reduce errors? Need write codon table yourself. We can write a dict with 4x4x4? Better to avoid mistakes by building table from base-pairing rules? But prompt says write codon table yourself; a compact structured table is still self-written but maybe risk. Explicit dict safest though long.
+
+Need maybe use a string of 64? Explicit dict is fine.
+
+Need ensure only standard library. No imports needed. Type hints okay.
+
+Potential issue: Python version? Fine.
+
+Let's craft code.
+
+Need include function only? The user says write a Python function. We can include table inside function to keep self-contained. That is okay. Code block only.
+
+Need decide unknown codon behavior. If input uppercase DNA only, all 64 possible codons covered. Good. No invalid. Do not add fallback.
+
+Need ensure stop codons as '*'. Keep translating after them: loop continues.
+
+Let's final with only code block. Ensure no explanation.
+
+### ANSWER
+```python
+def translate(dna: str) -> str:
+    codon_table = {
+        "TTT": "F", "TTC": "F", "TTA": "L", "TTG": "L",
+        "CTT": "L", "CTC": "L", "CTA": "L", "CTG": "L",
+        "ATT": "I", "ATC": "I", "ATA": "I", "ATG": "M",
+        "GTT": "V", "GTC": "V", "GTA": "V", "GTG": "V",
+        "TCT": "S", "TCC": "S", "TCA": "S", "TCG": "S",
+        "CCT": "P", "CCC": "P", "CCA": "P", "CCG": "P",
+        "ACT": "T", "ACC": "T", "ACA": "T", "ACG": "T",
+        "GCT": "A", "GCC": "A", "GCA": "A", "GCG": "A",
+        "TAT": "Y", "TAC": "Y", "TAA": "*", "TAG": "*",
+        "CAT": "H", "CAC": "H", "CAA": "Q", "CAG": "Q",
+        "AAT": "N", "AAC": "N", "AAA": "K", "AAG": "K",
+        "GAT": "D", "GAC": "D", "GAA": "E", "GAG": "E",
+        "TGT": "C", "TGC": "C", "TGA": "*", "TGG": "W",
+        "CGT": "R", "CGC": "R", "CGA": "R", "CGG": "R",
+        "AGT": "S", "AGC": "S", "AGA": "R", "AGG": "R",
+        "GGT": "G", "GGC": "G", "GGA": "G", "GGG": "G",
+    }
+
+    protein = []
+    for i in range(0, len(dna), 3):
+        codon = dna[i:i + 3]
+        if len(codon) == 3:
+            protein.append(codon_table[codon])
+    return "".join(protein)
+```

@@ -1,0 +1,12 @@
+```python
+def gc_content(seq: str) -> float:
+    seq = seq.upper()
+    valid_bases = []
+    for ch in seq:
+        if ch in 'ACGT':
+            valid_bases.append(ch)
+    if not valid_bases:
+        return 0.0
+    gc_count = sum(1 for base in valid_bases if base in 'GC')
+    return gc_count / len(valid_bases)
+```

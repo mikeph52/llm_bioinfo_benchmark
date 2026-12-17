@@ -1,0 +1,20 @@
+### THINKING
+We need to provide code for reverse_complement function. Should handle uppercase letters A, C, G, T, N. N stays N. Reverse complement: reverse the sequence, then complement each base: A<->T, C<->G, N stays N. Implementation: mapping dict. Use str.translate? We can map via str.maketrans.
+
+Implementation:
+
+def reverse_complement(seq: str) -> str:
+    complement = str.maketrans('ACGTN', 'TGCAN')
+    return seq[::-1].translate(complement)
+
+Need to import typing maybe but not necessary. Provide code in Python block. Ensure no explanation or example usage. Only code. Use docstring? The prompt didn't ask but we can include minimal.
+
+Let's output.
+
+### ANSWER
+```python
+def reverse_complement(seq: str) -> str:
+    """Return the reverse complement of a DNA sequence."""
+    comp_table = str.maketrans("ACGTN", "TGCAN")
+    return seq[::-1].translate(comp_table)
+```

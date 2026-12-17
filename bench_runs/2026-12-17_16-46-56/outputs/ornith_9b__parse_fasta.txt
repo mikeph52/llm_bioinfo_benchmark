@@ -1,0 +1,30 @@
+### THINKING
+The user wants a simple FASTA parser. I need to:
+1. Split by lines, skip blank lines
+2. For each line starting with '>', extract the id (first word after '>')
+3. Collect all subsequent lines as the sequence, with whitespace removed
+4. Return a dict mapping id -> sequence
+
+Let me write this concisely.
+
+### ANSWER
+```python
+def parse_fasta(text: str) -> dict:
+    result = {}
+    seq = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith('>'):
+            if seq:
+                result[''.join(seq).replace(' ', '').replace('\t', '')] = ''.join(seq).replace(' ', '').replace('\t', '')
+            seq = []
+            header = line[1:].split(None, 1)[0]
+            if header:
+                result[header] = []
+        else:
+            seq.append(line.strip())
+    if seq:
+        result[''.join(seq).replace(' ', '').replace('\t', '')] = ''.join(seq).replace(' ', '').replace('\t', '')
+    return result
+```

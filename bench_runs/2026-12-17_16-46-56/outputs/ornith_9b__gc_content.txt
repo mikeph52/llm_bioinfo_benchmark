@@ -1,0 +1,12 @@
+### THINKING
+The user wants a simple Python function that calculates GC content of a DNA sequence. Let me write it concisely.
+
+### ANSWER
+```python
+def gc_content(seq: str) -> float:
+    seq = seq.upper()
+    total = sum(1 for c in seq if c in 'ACGT')
+    if total == 0:
+        return 0.0
+    return sum(1 for c in seq if c in 'GC') / total
+```

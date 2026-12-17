@@ -1,0 +1,231 @@
+### THINKING
+*   Goal: Write a Python function `parse_fasta(text: str) -> dict`.
+    *   Input: FASTA-formatted string.
+    *   Output: Dictionary `{id: sequence}`.
+    *   Rules:
+        *   `id` is the first word after `>`.
+        *   Sequences can span multiple lines.
+        *   Join sequences with all whitespace removed.
+        *   Ignore blank lines.
+        *   Use only Python standard library.
+        *   Output format: Only code, one block, no explanation, no example.
+
+    ```fasta
+    >seq1
+    ATGC
+    ATGC
+    >seq2
+    GATTACA
+    ```
+
+    ```python
+    def parse_fasta(text: str) -> dict:
+        result = {}
+        current_id = None
+        current_seq = []
+
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+
+            if line.startswith('>'):
+                # Save previous sequence
+                if current_id is not None:
+                    result[current_id] = "".join(current_seq)
+
+                # Extract new id: first word after '>'
+                # Example: ">seq1 description" -> "seq1"
+                current_id = line[1:].split()[0]
+                current_seq = []
+            else:
+                # Accumulate sequence lines
+                # The prompt says "all whitespace removed" from the sequence.
+                # Usually, FASTA lines might have spaces, so let's strip and handle it.
+                # But the prompt says "joined with all whitespace removed".
+                # This implies we should strip the line and then join, or strip the whole thing.
+                # "Sequences can span several lines and must be joined with all whitespace removed."
+                # This suggests: line.replace(" ", "").replace("\t", "") or similar.
+                # Actually, simply taking `line.strip()` then stripping whitespace from within is safer.
+                # However, the most common interpretation is:
+                # 1. Get line.
+                # 2. Remove any whitespace in that line.
+                # 3. Append to list.
+                # 4. Join at the end.
+                current_seq.append("".join(line.split()))
+
+        # Final sequence
+        if current_id is not None:
+            result[current_id] = "".join(current_seq)
+
+        return result
+    ```
+
+    *   "The id is the first word after '>'" -> `line[1:].split()[0]` works.
+    *   "Sequences can span several lines and must be joined with all whitespace removed." -> `"".join(line.split())` removes spaces/tabs within the line.
+    *   "Ignore blank lines." -> `if not line: continue`.
+    *   Input is a string.
+    *   Output is a dict.
+
+    Let's refine the sequence handling.
+    If a line is ` ATGC `, `line.strip()` is `ATGC`. `line.split()` is `['ATGC']`. `"".join(...)` is `ATGC`.
+    If a line is `AT GC `, `line.strip()` is `AT GC`. `line.split()` is `['AT', 'GC']`. `"".join(...)` is `ATGC`.
+    This handles "all whitespace removed" effectively.
+
+    One edge case: If the text starts with empty lines or has multiple blank lines between sequences.
+    The loop `for line in text.splitlines():` handles this.
+    The `if not line: continue` handles the blank lines.
+    The `if line.startswith('>')` handles the header.
+
+    ```python
+    def parse_fasta(text: str) -> dict:
+        results = {}
+        current_id = None
+        current_seq = []
+
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith('>'):
+                if current_id is not None:
+                    results[current_id] = "".join(current_seq)
+                current_id = line[1:].split()[0]
+                current_seq = []
+            else:
+                current_seq.append("".join(line.split()))
+
+        if current_id is not None:
+            results[current_id] = "".join(current_seq)
+
+        return results
+    ```
+
+    *   Function name `parse_fasta(text: str) -> dict`.
+    *   Only code.
+    *   Single code block.
+    *   No explanation.
+    *   No example usage.
+
+    What if `line.split()` inside the sequence part is better?
+    `current_seq.append("".join(line.split()))` removes all whitespace within the sequence part of a line.
+    Example:
+    `>seq`
+    `A T G C`
+    `G C A T`
+    `result['seq']` -> `ATGCGCAT`. Correct.
+
+    Wait, I should consider the edge case where a line in the sequence starts with spaces? `line.strip()` handles that.
+
+    One minor detail: `line[1:].split()[0]` might fail if a line is just `>` without anything after it.
+    Prompt says: "The id is the first word after '>'". This implies there is a word.
+    FASTA standard usually has something there.
+    `line[1:].split()` returns a list. `[0]` gets the first item.
+
+    Let's dry run:
+    ```python
+    text = ">seq1 description\nATGC\n\nATGC\n>seq2\nAAAA\n"
+    # Line 1: ">seq1 description" -> id="seq1", seq=[]
+    # Line 2: "ATGC" -> seq=["ATGC"]
+    # Line 3: "" -> continue
+    # Line 4: "ATGC" -> seq=["ATGC", "ATGC"]
+    # Line 5: ">seq2" -> results["seq1"] = "ATGCATGC", id="seq2", seq=[]
+    # Line 6: "AAAA" -> seq=["AAAA"]
+    # End loop: results["seq2"] = "AAAA"
+    # Return {"seq1": "ATGCATGC", "seq2": "AAAA"}
+    ```
+    Seems correct.
+
+    Final check on constraints:
+    - `parse_fasta(text: str) -> dict`
+    - `id` is first word after `>`
+    - sequence: joined, all whitespace removed
+    - Ignore blank lines
+    - Standard library only
+
+    ```python
+    def parse_fasta(text: str) -> dict:
+        parsed_data = {}
+        current_id = None
+        current_sequence = []
+
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith('>'):
+                if current_id is not None:
+                    parsed_data[current_id] = "".join(current_sequence)
+                current_id = line[1:].split()[0]
+                current_sequence = []
+            else:
+                current_sequence.append("".join(line.split()))
+
+        if current_id is not None:
+            parsed_data[current_id] = "".join(current_sequence)
+
+        return parsed_data
+    ```
+
+    Wait, one edge case: `line.split()` in the `else` block.
+    If `line` is `AT GC`, `line.split()` is `['AT', 'GC']`. `"".join(...)` is `ATGC`.
+    If `line` is `  `, `line.strip()` makes it `""`, `if not line: continue` skips it.
+    If `line` is `   ATGC   `, `line.strip()` is `ATGC`. `line.split()` is `['ATGC']`. `"".join` is `ATGC`.
+    If the user meant that whitespaces *within* a line should be stripped (as common in poorly formatted FASTA), `"".join(line.split())` handles it.
+
+    Wait, if `line` is `>seq1 `, `line[1:].split()` is `['seq1']`. `[0]` is `seq1`.
+    If `line` is `> `, `line[1:].split()` is `[]`. `[0]` raises `IndexError`.
+    However, the prompt says "The id is the first word after '>'", which implies existence. I will assume well-formed FASTA headers (at least containing one word).
+
+    One more check: `line.splitlines()` vs `text.split('\n')`. `splitlines` is better for handling different line endings.
+
+    Final structure:
+    ```python
+    def parse_fasta(text: str) -> dict:
+        fasta_dict = {}
+        current_id = None
+        current_seq = []
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if line.startswith('>'):
+                if current_id is not None:
+                    fasta_dict[current_id] = "".join(current_seq)
+                current_id = line[1:].split()[0]
+                current_seq = []
+            else:
+                current_seq.append("".join(line.split()))
+        if current_id is not None:
+            fasta_dict[current_id] = "".join(current_seq)
+        return fasta_dict
+    ```
+
+    Wait, the prompt says "The id is the first word after '>'".
+    If `line` is `>id1 id2`, `line[1:].split()` is `['id1', 'id2']`. `[0]` is `id1`. Correct.
+    If `line` is `> id1`, `line[1:].split()` is `['id1']`. `[0]` is `id1`. Correct.
+
+### ANSWER
+```python
+def parse_fasta(text: str) -> dict:
+    fasta_dict = {}
+    current_id = None
+    current_seq = []
+
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                fasta_dict[current_id] = "".join(current_seq)
+            current_id = line[1:].split()[0]
+            current_seq = []
+        else:
+            current_seq.append("".join(line.split()))
+
+    if current_id is not None:
+        fasta_dict[current_id] = "".join(current_seq)
+
+    return fasta_dict
+```

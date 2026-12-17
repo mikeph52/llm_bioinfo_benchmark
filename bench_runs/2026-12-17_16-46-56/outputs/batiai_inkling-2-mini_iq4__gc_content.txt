@@ -1,0 +1,14 @@
+### THINKING
+We need answer with only code in single python block, no explanation. Need implement function. Need consider exact behavior. Let's reason: seq: str. Count characters whose lower/upper in A C G T. Fraction of G and C among A,C,G,T chars. Ignore case and other chars. Return 0.0 if no A,C,G,T chars. Use only standard library. Could use sum(seq.lower().count(c) for c in 'gc')? Simpler: lower = seq.lower(); total = sum(lower.count(ch) for ch in 'acgt'); gc = lower.count('g')+lower.count('c'); return gc/total if total else 0.0. This ignores other chars. Note count counts occurrences; okay. Or loop. Only code block. Ensure no extra text. Function name gc_content. Should return float. Good.
+
+Need final only code block. No explanation.
+
+### ANSWER
+```python
+def gc_content(seq: str) -> float:
+    s = seq.lower()
+    total = s.count('a') + s.count('c') + s.count('g') + s.count('t')
+    if total == 0:
+        return 0.0
+    return (s.count('g') + s.count('c')) / total
+```

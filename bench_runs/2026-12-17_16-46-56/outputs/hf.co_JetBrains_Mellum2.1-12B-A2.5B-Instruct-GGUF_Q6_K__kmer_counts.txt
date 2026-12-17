@@ -1,0 +1,10 @@
+```python
+def kmer_counts(seq: str, k: int) -> dict:
+    if k < 1 or k > len(seq):
+        return {}
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i:i+k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+```

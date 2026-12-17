@@ -1,0 +1,259 @@
+### THINKING
+*   Input: A DNA sequence string (`seq`) containing 'A', 'C', 'G', 'T', and 'N'.
+    *   Output: The reverse complement of the sequence.
+    *   Constraint: 'N' stays 'N'.
+    *   Constraint: Use only the Python standard library.
+    *   Output format: Only the code, single block, no explanation, no example usage.
+
+    *   Complementary pairs:
+        *   A $\leftrightarrow$ T
+        *   C $\leftrightarrow$ G
+        *   G $\leftrightarrow$ C
+        *   T $\leftrightarrow$ A
+        *   N $\leftrightarrow$ N
+    *   Reverse: The sequence should be flipped backwards.
+    *   Example: "ATGC" $\rightarrow$ "GCAT" (complement) $\rightarrow$ "GCAT" (reverse) $\rightarrow$ "GCAT" wait.
+        *   Step 1: Complement "ATGC" $\rightarrow$ "TACG"
+        *   Step 2: Reverse "TACG" $\rightarrow$ "GCAT"
+        *   Actually, the usual definition of reverse complement is: Reverse the sequence first, then complement, or complement then reverse. Both result in the same thing.
+        *   "ATGC" $\rightarrow$ Reverse: "CGTA" $\rightarrow$ Complement: "GCAT".
+
+    *   Option 1: Loop and manual string building.
+    *   Option 2: Dictionary/Mapping + List comprehension + Join.
+    *   Option 3: `str.maketrans` and `str.translate`.
+
+    Using `str.maketrans` is very efficient for this.
+    Mapping:
+    'A' -> 'T'
+    'T' -> 'A'
+    'C' -> 'G'
+    'G' -> 'C'
+    'N' -> 'N'
+
+    *   Step 1: Create translation table.
+    *   Step 2: Translate the string.
+    *   Step 3: Reverse the result.
+
+    ```python
+    def reverse_complement(seq: str) -> str:
+        complement_map = str.maketrans("ATCGN", "TAGCN")
+        return seq.translate(complement_map)[::-1]
+    ```
+
+    Wait, if 'N' stays 'N', and I use `str.maketrans("ATCGN", "TAGCN")`, it works perfectly.
+
+    Let's double check the requirement: "Input is uppercase and may contain A, C, G, T and N".
+    Yes, uppercase.
+
+    Example: "GATTACA"
+    Complement: "CTAATCG"
+    Reverse: "GCTAATC"
+    Wait, let's re-calculate.
+    G -> C
+    A -> T
+    T -> A
+    T -> A
+    A -> T
+    C -> G
+    A -> T
+    Complement: "CTAATCG"
+    Reverse: "GCTAATC"
+
+    Check manual:
+    GATTACA
+    Reverse: ACATTAG
+    Complement: TGTAATC
+    Wait, let's do it step by step properly.
+    Input: `seq`
+    Complement:
+    A -> T
+    T -> A
+    C -> G
+    G -> C
+    N -> N
+    Reverse: `seq[::-1]`
+
+    Example: "GATTACA"
+    Reverse: "ACATTAG"
+    Complement: "TGTAATC"
+
+    Wait, is "reverse complement" usually "Complement then reverse" or "Reverse then complement"?
+    "ATGC"
+    Complement: "TACG"
+    Reverse: "GCAT"
+    Reverse: "CGTA"
+    Complement: "GCAT"
+    Yes, both orderings work.
+
+    Implementation:
+    ```python
+    def reverse_complement(seq: str) -> str:
+        trans = str.maketrans("ATCGN", "TAGCN")
+        return seq.translate(trans)[::-1]
+    ```
+
+    - `seq: str` -> `str`? Yes.
+    - Standard library? Yes.
+    - Only code block? Yes.
+    - No explanation? Yes.
+    - No example? Yes.
+
+    One detail: Should I handle lowercase? The prompt says "Input is uppercase", so I don't need to worry about lowercase unless I want to be safe, but the prompt says "may contain A, C, G, T and N".
+
+    ```python
+    def reverse_complement(seq: str) -> str:
+        mapping = str.maketrans("ATCGN", "TAGCN")
+        return seq.translate(mapping)[::-1]
+    ```
+
+    Wait, `str.maketrans` is very clean.
+
+    Let's re-verify the "N" part. "N stays N".
+    If I use `str.maketrans("ATCGN", "TAGCN")`, N maps to N.
+
+    One final check: "Reverse complement"
+    Sequence: 5'-ATGC-3'
+    Complement: 3'-TACG-5'
+    Reverse: 5'-GCAT-3'
+
+    Wait, let's look at a common example.
+    DNA: 5'-A T G C-3'
+    Comp: 3'-T A C G-5'
+    Rev Comp: 5'-G C A T-3'
+
+    If I do `seq.translate(...)[::-1]`:
+    "ATGC" -> "TACG" -> "GCAT"
+    Correct.
+
+    Code:
+    ```python
+    def reverse_complement(seq: str) -> str:
+        complement_map = str.maketrans("ATCGN", "TAGCN")
+        return seq.translate(complement_map)[::-1]
+    ```
+
+    Could also write it as a dictionary:
+    ```python
+    def reverse_complement(seq: str) -> str:
+        d = {'A': 'T', 'T': 'A', 'C': 'G', 'G': 'C', 'N': 'N'}
+        return "".join(d[base] for base in reversed(seq))
+    ```
+    Both are valid. `maketrans` is usually faster for large strings.
+
+    The prompt says "Input is uppercase". This implies we don't need to call `.upper()`.
+
+    Final check on requirements:
+    - `reverse_complement(seq: str) -> str`
+    - Standard library only.
+    - Single code block.
+    - No explanation.
+    - No example usage.
+
+    ```python
+    def reverse_complement(seq: str) -> str:
+        table = str.maketrans("ATCGN", "TAGCN")
+        return seq.translate(table)[::-1]
+    ```
+
+    One more thought: Is `N` the only special character? "may contain A, C, G, T and N". Yes.
+
+    Wait, if the sequence is "A", reverse complement is "T".
+    If "N", reverse complement is "N".
+    If "GC", reverse complement is "GC".
+    If "AT", reverse complement is "AT".
+
+    Wait, let's check "GC".
+    Comp: "CG"
+    Rev: "GC"
+    Correct.
+
+    Let's check "AT".
+    Comp: "TA"
+    Rev: "AT"
+    Correct.
+
+    Wait, if sequence is "GC", reverse is "CG", complement is "GC".
+    If sequence is "AT", reverse is "TA", complement is "AT".
+
+    Actually, let's try "GATTACA" again.
+    Original: G A T T A C A
+    Complement: C T A A T G T
+    Reverse: T G T A A T C
+
+    Wait, let me re-do "GATTACA" manually very carefully.
+    G -> C
+    A -> T
+    T -> A
+    T -> A
+    A -> T
+    C -> G
+    A -> T
+    Complement: C T A A T G T
+    Reverse: T G T A A T C
+
+    Let's check "GCAT"
+    Comp: "CGTA"
+    Rev: "ATGC"
+    Wait.
+    If "ATGC" is the sequence:
+    Reverse: "CGTA"
+    Complement: "GCAT"
+    Correct.
+
+    Wait, my manual check for "GATTACA" earlier was:
+    G -> C
+    A -> T
+    T -> A
+    T -> A
+    A -> T
+    C -> G
+    A -> T
+    Complement: C T A A T G T
+    Reverse: T G T A A T C
+
+    Let's do it the other way:
+    Reverse: A C A T T A G
+    Complement: T G T A A T C
+    Matches.
+
+    The code `seq.translate(table)[::-1]` works.
+
+    ```python
+    def reverse_complement(seq: str) -> str:
+        return seq.translate(str.maketrans("ATCGN", "TAGCN"))[::-1]
+    ```
+
+    Simple and clean.
+
+    One last check: "N stays N".
+    `str.maketrans("ATCGN", "TAGCN")`
+    A -> T
+    T -> A
+    C -> G
+    G -> C
+    N -> N
+    Perfect.
+
+    One edge case: Empty string.
+    `""` -> `""`. Correct.
+
+    One edge case: Just "N".
+    `"N"` -> `"N"`. Correct.
+
+    The requirement says "Input is uppercase", so "a" is not strictly required, but if it were, `seq.upper().translate(...)` would be safer. However, sticking to the prompt's "Input is uppercase".
+
+    Final check on "Reply with only the code":
+    ```python
+    def reverse_complement(seq: str) -> str:
+        # code here
+    ```
+
+    Double check the return type: `str`.
+    Double check the argument name: `seq`.
+
+### ANSWER
+```python
+def reverse_complement(seq: str) -> str:
+    complement_map = str.maketrans("ATCGN", "TAGCN")
+    return seq.translate(complement_map)[::-1]
+```

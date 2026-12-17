@@ -1,0 +1,67 @@
+### THINKING
+We need to implement parse_fasta(text: str) -> dict. The function should parse FASTA text, returning dictionary mapping id to concatenated sequence string. The id is first word after '>'. Sequences can span several lines and must be joined with all whitespace removed. Ignore blank lines.
+
+We need to write only code, inside a single code block. No explanation.
+
+Edge cases: The input may have lines that start with '>' followed by id and description. We only take first word after '>' as id. Sequence lines may contain spaces, tabs etc. We should remove all whitespace from sequences. That includes whitespace characters.
+
+Implementation: parse_fasta(text). We'll split lines: lines = text.splitlines(). Then iterate. Keep current id and current sequence string builder. For each line: strip leading/trailing whitespace? But we need to ignore blank lines: if line.strip() == '': continue. For header line: line.lstrip().startswith('>'). If so, start a new id. Save previous id and sequence if any. Then extract id: line[1:].split()[0] maybe. Sequence lines: accumulate into buffer. After loop, save last.
+
+We need to join all sequence lines with all whitespace removed: So we can append to list and later join, or we can accumulate string and strip all whitespace each time. Might be easier: accumulate sequence string = ''.join([c for c in seq_line if not c.isspace()]) but maybe simpler: seq_line.replace(' ', '').replace('\t', ''). but better to use regex: re.sub(r'\s+', '', seq_line). But standard library includes re. That's fine.
+
+Thus:
+
+import re
+
+def parse_fasta(text: str) -> dict:
+    seqs = {}
+    current_id = None
+    current_seq = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                seqs[current_id] = ''.join(current_seq)
+            header = line[1:].strip()
+            current_id = header.split()[0]
+            current_seq = []
+        else:
+            cleaned = re.sub(r'\s+', '', line)
+            current_seq.append(cleaned)
+    if current_id is not None:
+        seqs[current_id] = ''.join(current_seq)
+    return seqs
+
+Return dict. Use only standard library.
+
+We need to wrap code in python code block. No explanation.
+
+Check: The function should parse FASTA-formatted text; id first word after '>'. Good.
+
+Ok.
+
+### ANSWER
+```python
+import re
+
+def parse_fasta(text: str) -> dict:
+    seqs = {}
+    current_id = None
+    current_seq_parts = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                seqs[current_id] = ''.join(current_seq_parts)
+            header = line[1:].strip()
+            current_id = header.split()[0]
+            current_seq_parts = []
+        else:
+            cleaned = re.sub(r'\s+', '', line)
+            current_seq_parts.append(cleaned)
+    if current_id is not None:
+        seqs[current_id] = ''.join(current_seq_parts)
+    return seqs
+```

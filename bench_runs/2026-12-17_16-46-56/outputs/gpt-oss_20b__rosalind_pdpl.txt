@@ -1,0 +1,146 @@
+### THINKING
+We need to implement restriction_map(L). We have multiset of distances (positive differences between pairs). We need to reconstruct X, containing 0, ascending. This is a classic turnpike problem. The multiset L of pairwise distances. We need to output one possible set X. Turnpike algorithm: sort distances descending, set width = largest distance (max distance between extremes). X set will include 0 and width. Then we remove distances of width from multiset. Then recursively place next largest distance either as distance from left or right? Standard algorithm: We maintain multiset of distances left. Keep track of points set S. Initially S = {0, width}. Remove all distances between 0 and width: that's width itself. But we have already removed width from multiset. We then recursively reconstruct. At each step, take the largest remaining distance d. Try to place a new point either at d from 0 (i.e., x = d) or at width - d (i.e., x = width - d). For each candidate, compute the multiset of distances from x to all points already in S. Check if all these distances exist in the multiset (with multiplicities). If yes, remove them and add x to S, then recurse. Backtracking if fails.
+
+Implementation details: L is list of ints, could be unsorted, may contain duplicates. We need multiset structure. Use collections.Counter or list and sorted? Counter is efficient. For each candidate x, compute distances: [abs(x - p) for p in S]. We need to check counts: For each distance d, we need at least count of that d in multiset. Implementation: for each distance, decrement count if present else fail. After recursive call, backtrack by adding counts back.
+
+We need to store S sorted? We'll maintain S as sorted list for final output. But for distance calculations, need all points. Could maintain as list. We'll need to compute new distances each time. Complexity fine for n <= 20.
+
+Important: The algorithm requires width = max distance. After initial removal, we need to maintain that the set S always contains 0 and width. We will keep width fixed. The recursion picks d = max remaining distance. Then candidates: d, width - d. But we need to ensure candidate not already in S. Also candidate >=0. Implementation: we should consider candidate as int. If candidate already in S, skip.
+
+Edge cases: If L empty? n=1? Then X=[0]. But formula says n*(n-1)/2 = 0. So L empty. Return [0].
+
+Test: Example.
+
+Let's outline code.
+
+def restriction_map(L):
+    from collections import Counter
+    n = int((1 + (1 + 8*len(L))**0.5)/2) # solve n(n-1)/2 = len(L). Could also just proceed.
+But we don't need n. We'll compute width = max(L) if L else 0.
+
+if not L:
+    return [0]
+    width = max(L)
+    multiset = Counter(L)
+    multiset[width] -=1
+    if multiset[width]==0: del multiset[width]
+    S = [0, width]
+    # recursive function:
+    def backtrack(multiset, S):
+        if not multiset: return S
+        d = max(multiset)
+        for candidate in [d, width - d]:
+            if candidate in S: continue
+            # compute distances from candidate to points in S
+            distances = [abs(candidate - p) for p in S]
+            # check availability
+            can_place = True
+            temp = Counter()
+            for dist in distances:
+                if multiset.get(dist,0)-temp.get(dist,0) <=0:
+                    can_place = False
+                    break
+                temp[dist] +=1
+            if not can_place:
+                continue
+            # remove distances
+            for dist, cnt in temp.items():
+                multiset[dist] -= cnt
+                if multiset[dist]==0: del multiset[dist]
+            S.append(candidate)
+            res = backtrack(multiset, S)
+            if res is not None:
+                return res
+            # backtrack
+            S.pop()
+            for dist, cnt in temp.items():
+                multiset[dist] = multiset.get(dist,0)+cnt
+        return None
+    result = backtrack(multiset, S)
+    return sorted(result)
+
+But careful: The width remains constant. But candidate values must be between 0 and width. So we should check 0 <= candidate <= width.
+
+Also need to handle candidate negative? width - d could be negative if d>width. But max distance in multiset <= width. Because width is max of all distances. So d <= width. So width-d >=0.
+
+We also need to ensure we don't duplicate. So skip if candidate in S.
+
+Edge: If candidate duplicates distance 0? We have 0 present in S. For distances from candidate to S, some may be zero if candidate already equals an existing point, but we skip those candidate. So fine.
+
+Testing: For example L length 10 => n=5. width=10. After removal, multiset: 2,2,3,3,4,5,6,7,8? Wait original L: [2,2,3,3,4,5,6,7,8,10]. After removing width 10, remaining distances. Then recursion.
+
+We must ensure that backtrack returns sorted result. Since we maintain S unsorted, but we can sort at end.
+
+But we also need to maintain S for distances calculation; order irrelevant.
+
+Potential bug: In candidate loop, we need to test both options but some may fail early. Order of candidates matters for performance. Usually choose the one that places new point farthest from 0? Standard algorithm chooses the candidate that yields the set of distances that are all present. Usually we try the larger candidate first (d) then width-d. But we can just try both.
+
+Edge: Candidate must be between 0 and width. For candidate = d, d might equal width (but width already removed). But candidate might equal width? Actually d can be width if width still in multiset after removal? But we removed width. So remaining multiset has no width. So d < width. So candidate d < width. Similarly width - d >0. So fine.
+
+Potential improvement: use multiset as sorted list to get max quickly. Using Counter, max(multiset) is O(k). But k up to 190, fine.
+
+Return type: list of ints sorted ascending.
+
+Edge: If no solution? But problem guarantees existence. So return result.
+
+Let's code.
+
+Potential recursion depth: n <=20, recursion depth <=20, fine.
+
+Make sure to import Counter inside function.
+
+We'll produce code.
+
+Check for potential integer errors: The formula for n we don't need.
+
+Let's produce final code.
+
+### ANSWER
+```python
+import collections
+
+def restriction_map(L):
+    if not L:
+        return [0]
+    multiset = collections.Counter(L)
+    width = max(multiset)
+    # Remove the largest distance (width)
+    multiset[width] -= 1
+    if multiset[width] == 0:
+        del multiset[width]
+    points = [0, width]
+
+    def backtrack(ms, pts):
+        if not ms:
+            return sorted(pts)
+        d = max(ms)
+        for cand in (d, width - d):
+            if cand in pts or cand < 0 or cand > width:
+                continue
+            # distances from cand to existing points
+            needed = collections.Counter(abs(cand - p) for p in pts)
+            # check availability
+            ok = True
+            for dist, cnt in needed.items():
+                if ms.get(dist, 0) < cnt:
+                    ok = False
+                    break
+            if not ok:
+                continue
+            # remove needed distances
+            for dist, cnt in needed.items():
+                ms[dist] -= cnt
+                if ms[dist] == 0:
+                    del ms[dist]
+            pts.append(cand)
+            res = backtrack(ms, pts)
+            if res is not None:
+                return res
+            pts.pop()
+            # restore distances
+            for dist, cnt in needed.items():
+                ms[dist] = ms.get(dist, 0) + cnt
+        return None
+
+    return backtrack(multiset, points)
+```

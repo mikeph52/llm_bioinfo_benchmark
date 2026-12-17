@@ -1,0 +1,138 @@
+### THINKING
+We need to provide code for translate(dna: str) -> str.
+
+Requirements: Input uppercase DNA string. Translate codon by codon from first base. Use standard genetic code mapping codons to amino acids. Stop codons as '*', keep translating after them. Ignore trailing incomplete codon (less than 3 bases at end). Don't use Biopython. Write codon table manually. Only standard library.
+
+Edge: input may include invalid characters? Assume uppercase only. Should handle non-canonical? Probably just mapping.
+
+Let's write mapping dictionary: codon->amino acid single letter code. Standard genetic code: 64 codons.
+
+Stop codons: UAA, UAG, UGA -> for DNA, TAA, TAG, TGA.
+
+Also 'CTG' etc. Provide mapping.
+
+We'll create dictionary with keys like 'TTT': 'F', 'TTC': 'F', etc.
+
+Make mapping.
+
+Return string of translated amino acids.
+
+Implementation: iterate i from 0 to len(dna)-3+1 step 3; codon = dna[i:i+3]; amino = codon_table.get(codon, ''); maybe if missing skip? But all codons should be present. For safety, maybe return '?'. But requirement says use standard code. So we can use get and default '', but better to assume valid codons.
+
+Return ''.join.
+
+Stop codons mapping to '*'.
+
+Let's write mapping.
+
+Standard genetic code table:
+
+I will list:
+
+TTT F
+TTC F
+TTA L
+TTG L
+TCT S
+TCC S
+TCA S
+TCG S
+TAT Y
+TAC Y
+TAA *
+TAG *
+TGT C
+TGC C
+TGA *
+TGG W
+
+CTT L
+CTC L
+CTA L
+CTG L
+CCT P
+CCC P
+CCA P
+CCG P
+CAT H
+CAC H
+CAA Q
+CAG Q
+CGT R
+CGC R
+CGA R
+CGG R
+
+ATT I
+ATC I
+ATA I
+ATG M
+ACT T
+ACC T
+ACA T
+ACG T
+AAT N
+AAC N
+AAA K
+AAG K
+AGT S
+AGC S
+AGA R
+AGG R
+
+GTT V
+GTC V
+GTA V
+GTG V
+GCT A
+GCC A
+GCA A
+GCG A
+GAT D
+GAC D
+GAA E
+GAG E
+GGT G
+GGC G
+GGA G
+GGG G
+
+So mapping dictionary accordingly.
+
+Edge: Input uppercase string of ACGT only? We'll ignore others. But for missing codon mapping, maybe treat as '?'.
+
+Return string.
+
+We need function signature translate(dna: str) -> str. No other code.
+
+Wrap code block with triple backticks.
+
+Let's produce final.
+
+### ANSWER
+```python
+def translate(dna: str) -> str:
+    codon_table = {
+        "TTT": "F", "TTC": "F", "TTA": "L", "TTG": "L",
+        "TCT": "S", "TCC": "S", "TCA": "S", "TCG": "S",
+        "TAT": "Y", "TAC": "Y", "TAA": "*", "TAG": "*",
+        "TGT": "C", "TGC": "C", "TGA": "*", "TGG": "W",
+        "CTT": "L", "CTC": "L", "CTA": "L", "CTG": "L",
+        "CCT": "P", "CCC": "P", "CCA": "P", "CCG": "P",
+        "CAT": "H", "CAC": "H", "CAA": "Q", "CAG": "Q",
+        "CGT": "R", "CGC": "R", "CGA": "R", "CGG": "R",
+        "ATT": "I", "ATC": "I", "ATA": "I", "ATG": "M",
+        "ACT": "T", "ACC": "T", "ACA": "T", "ACG": "T",
+        "AAT": "N", "AAC": "N", "AAA": "K", "AAG": "K",
+        "AGT": "S", "AGC": "S", "AGA": "R", "AGG": "R",
+        "GTT": "V", "GTC": "V", "GTA": "V", "GTG": "V",
+        "GCT": "A", "GCC": "A", "GCA": "A", "GCG": "A",
+        "GAT": "D", "GAC": "D", "GAA": "E", "GAG": "E",
+        "GGT": "G", "GGC": "G", "GGA": "G", "GGG": "G",
+    }
+    amino_acids = []
+    for i in range(0, len(dna) - 2, 3):
+        codon = dna[i:i+3]
+        amino_acids.append(codon_table.get(codon, ""))
+    return "".join(amino_acids)
+```

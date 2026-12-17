@@ -1,0 +1,117 @@
+### THINKING
+The user wants a Python function parse_fasta(text: str) -> dict that parses FASTA-formatted text and returns {id: sequence}.
+
+Requirements:
+- id is the first word after '>'
+- Sequences can span several lines and must be joined with all whitespace removed
+- Ignore blank lines
+- Use only Python standard library
+- Reply with only the code, in a single ```python code block, with no explanation and no example usage
+
+Let me write the function:
+
+```python
+def parse_fasta(text: str) -> dict:
+    result = {}
+    current_id = None
+    seq_parts = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                result[current_id] = ''.join(seq_parts)
+            header = line[1:].strip()
+            # first word after '>'
+            current_id = header.split()[0] if header.split() else ''
+            seq_parts = []
+        else:
+            seq_parts.append(line)
+    if current_id is not None:
+        result[current_id] = ''.join(seq_parts)
+    return result
+```
+
+Wait, need to be careful: "Sequences can span several lines and must be joined with all whitespace removed." If we strip each line and join, whitespace within lines is removed. But what about whitespace inside a sequence line, like "AC GT"? We should remove all whitespace. Better to remove all whitespace from the sequence lines entirely.
+
+Let me handle: for sequence lines, remove all whitespace. Could do `seq_parts.append(line)` then `''.join(seq_parts)` and then `''.join(...).split()`? Simpler: for non-header lines, do `seq_parts.append(re.sub(r'\s+', '', line))` but that uses re. Or just `''.join(line.split())` which removes all whitespace. That's clean and standard library (no import needed).
+
+Also, blank lines ignored: after stripping, if not line, continue. Good.
+
+Header parsing: "The id is the first word after '>'." So for line `>id description`, first word is `id`. Use `line[1:].split()`. If header is empty (just ">"), first word doesn't exist. What should happen? Possibly current_id = ''. We should handle gracefully. The problem doesn't specify. Let's use split(); if no words, current_id = ''. But then result[''] might be set. That's acceptable. Alternatively skip. Better to handle robustly.
+
+Actually, if header line is ">", line[1:] = '', .split() = [], current_id = ''? Hmm. Let's think. "The id is the first word after '>'." If there is no word, perhaps the entry is invalid. But we shouldn't crash. Using split()[0] would IndexError. Better to check.
+
+Let me write:
+
+```python
+def parse_fasta(text: str) -> dict:
+    result = {}
+    current_id = None
+    seq_parts = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                result[current_id] = ''.join(seq_parts)
+            words = line[1:].split()
+            current_id = words[0] if words else None
+            seq_parts = []
+        else:
+            if current_id is not None:
+                seq_parts.append(''.join(line.split()))
+    if current_id is not None:
+        result[current_id] = ''.join(seq_parts)
+    return result
+```
+
+Hmm, if current_id is None and we have sequence lines before any header, we ignore them (current_id None). That's reasonable.
+
+But there's subtlety: if current_id is None (header had no words), then when we hit a new header, we don't save (current_id None), good. But the seq_parts accumulated for that invalid header are discarded? Actually when current_id is None, we don't append seq_parts, so they're not accumulated. But if a header has no words and current_id becomes None, then sequence lines after it are ignored (current_id None). That's fine.
+
+Wait, but there's an issue: if current_id is None because of an empty header, then seq_parts reset. Then if the next line is another header, current_id is None so we don't save. Fine.
+
+But actually the assignment `current_id = words[0] if words else None` sets current_id to None for empty header. Then sequence lines are skipped (because `if current_id is not None`). Good.
+
+Alternatively, if a header has no words, maybe we should still... no, it's ambiguous. This is fine.
+
+Edge: sequence lines before any '>' — ignored. Good.
+
+What about whitespace removed from sequence: `''.join(line.split())` removes all whitespace including newlines (but line is single line already). Good. Also removes spaces/tabs inside. Good.
+
+Should I use re? Not necessary.
+
+One concern: "Ignore blank lines." We skip lines that are empty after strip. Good. What about lines with only whitespace? Also skipped. Good.
+
+Final code only, in single python code block, no explanation.
+
+Should the function be annotated -> dict? Yes.
+
+I'll output exactly one code block.
+
+### ANSWER
+```python
+def parse_fasta(text: str) -> dict:
+    result = {}
+    current_id = None
+    seq_parts = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('>'):
+            if current_id is not None:
+                result[current_id] = ''.join(seq_parts)
+            words = line[1:].split()
+            current_id = words[0] if words else None
+            seq_parts = []
+        else:
+            if current_id is not None:
+                seq_parts.append(''.join(line.split()))
+    if current_id is not None:
+        result[current_id] = ''.join(seq_parts)
+    return result
+```

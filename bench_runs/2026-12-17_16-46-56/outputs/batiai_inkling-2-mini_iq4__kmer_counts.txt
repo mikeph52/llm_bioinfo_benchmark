@@ -1,0 +1,14 @@
+### THINKING
+We need answer only code in a single python code block, no explanation. Need ensure function definition. Requirements: kmer_counts(seq: str, k: int) -> dict returns dict mapping every k-mer (overlapping) in sequence to how many times it occurs. Return empty dict if k > len(seq) or k < 1. Need consider seq maybe not string? Type hints only. Standard library. Use dict. Empty dict if k<1 or k > len(seq). If k==0 or negative empty. If seq empty len 0, k<1 empty, k>0 empty. Overlapping k-mers: for i in range(len(seq)-k+1): key=seq[i:i+k], count. If k<=len(seq), range positive. Note if k==len(seq), one k-mer. Code only. No explanation. Could use collections.Counter but standard library; simple loop. Need exact function name and signature. Final only code block. Ensure no extra text.
+
+### ANSWER
+```python
+def kmer_counts(seq: str, k: int) -> dict:
+    counts = {}
+    if k < 1 or k > len(seq):
+        return counts
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i:i + k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+```

@@ -1,0 +1,44 @@
+### THINKING
+We need to write function kmer_counts(seq: str, k: int) -> dict mapping every k-mer (overlapping) to counts. If k > len(seq) or k < 1 return empty dict.
+
+Should use only standard library. Return a dict. Use type hints. Implementation straightforward.
+
+Edge cases: k=0 or negative. Return {}.
+
+Implementation:
+
+def kmer_counts(seq: str, k: int) -> dict:
+
+    if k < 1 or k > len(seq):
+        return {}
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i:i+k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+
+Should we use collections.Counter? That's standard library. But fine.
+
+Return type: dict. The function signature.
+
+Also include docstring? Not required but fine. Use only standard library.
+
+Return empty dict if k is invalid.
+
+Ensure the function returns {} not None.
+
+Make sure the type hint matches.
+
+Let's produce code.
+
+### ANSWER
+```python
+def kmer_counts(seq: str, k: int) -> dict:
+    if k < 1 or k > len(seq):
+        return {}
+    counts = {}
+    for i in range(len(seq) - k + 1):
+        kmer = seq[i : i + k]
+        counts[kmer] = counts.get(kmer, 0) + 1
+    return counts
+```

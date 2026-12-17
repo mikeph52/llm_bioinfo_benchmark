@@ -1,0 +1,22 @@
+### THINKING
+The user wants a Python function reverse_complement that returns the reverse complement of a DNA sequence. Input uppercase may contain A, C, G, T and N; N stays N.
+
+Need reply with only code in single python code block, no explanation.
+
+Function:
+def reverse_complement(seq: str) -> str:
+    complement = {'A':'T','C':'G','G':'C','T':'A','N':'N'}
+    return ''.join(complement[base] for base in reversed(seq))
+
+Need consider invalid chars? Input only uppercase may contain A,C,G,T,N. So dict lookup fine. Should I handle other chars? Spec says input may contain those; likely only those. Use .get? If N stays N. Could use complement.get(base, base)? But that would silently pass invalid. Better strict? The prompt says input is uppercase and may contain A,C,G,T,N; N stays N. So only these. Direct dict is fine. Could use a translation table str.maketrans. That's efficient.
+
+Code block only. Ensure no extra text. No example usage.
+
+Final answer should only contain ```python ... ```. Do that.
+
+### ANSWER
+```python
+def reverse_complement(seq: str) -> str:
+    complement = {'A': 'T', 'C': 'G', 'G': 'C', 'T': 'A', 'N': 'N'}
+    return ''.join(complement[base] for base in reversed(seq))
+```
