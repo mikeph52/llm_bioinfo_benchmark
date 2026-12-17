@@ -1,5 +1,5 @@
 # Local LLM coding benchmark for bioinformatics, on a MacBook Air M4 (24 GB)
-## mikeph52
+## Mike Philippakis
 A small, reproducible benchmark of local language models served by [Ollama](https://ollama.com)
 on a fanless MacBook Air. Each model writes Python functions for common bioinformatics tasks;
 the code is run against automatic tests, and speed and total time are recorded.
